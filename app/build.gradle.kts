@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -20,7 +22,7 @@ android {
 
     // Kunci tanda tangan release ada di folder signing/ (keputusan pemilik: disimpan di repo).
     // Kunci HARUS selalu sama; kalau berubah, update aplikasi di HP anak akan ditolak Android.
-    val signingProps = java.util.Properties().apply {
+    val signingProps = Properties().apply {
         rootProject.file("signing/keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
     }
     val releaseKeystore = rootProject.file("signing/release.jks").takeIf { it.exists() }
