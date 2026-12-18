@@ -1,0 +1,52 @@
+package com.merfix.kendali.data
+
+import android.content.Context
+
+/** Mode aplikasi di HP ini. Disimpan lokal dan tidak berubah setelah HP anak dipasangkan. */
+enum class AppMode { NONE, PARENT, CHILD }
+
+class AppPrefs(context: Context) {
+    private val sp = context.getSharedPreferences("kendali", Context.MODE_PRIVATE)
+
+    var mode: AppMode
+        get() = runCatching { AppMode.valueOf(sp.getString(KEY_MODE, null) ?: "NONE") }
+            .getOrDefault(AppMode.NONE)
+        set(value) = sp.edit().putString(KEY_MODE, value.name).apply()
+
+    /** UID orang tua yang memasangkan HP anak ini (hanya terisi di mode anak). */
+    var parentUid: String?
+        get() = sp.getString(KEY_PARENT_UID, null)
+        set(value) = sp.edit().putString(KEY_PARENT_UID, value).apply()
+
+    val isChildPaired: Boolean get() = mode == AppMode.CHILD && parentUid != null
+
+    /** Status kunci terakhir dari orang tua. Disimpan supaya tetap berlaku saat offline / restart. */
+    var locked: Boolean
+        get() = sp.getBoolean(KEY_LOCKED, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_LOCKED, value).commit()
+        }
+
+    var lockReason: String?
+        get() = sp.getString(KEY_LOCK_REASON, null)
+        set(value) = sp.edit().putString(KEY_LOCK_REASON, value).apply()
+
+    /** Batas waktu izin USB debugging sementara dari orang tua (epoch ms, 0 = tidak ada). */
+    var debugAllowedUntil: Long
+        get() = sp.getLong(KEY_DEBUG_UNTIL, 0L)
+        set(value) = sp.edit().putLong(KEY_DEBUG_UNTIL, value).apply()
+
+    /** Sudah pernah sinkron daftar aplikasi awal (aplikasi lama otomatis diizinkan). */
+    var appsBaselineDone: Boolean
+        get() = sp.getBoolean(KEY_APPS_BASELINE, false)
+        set(value) = sp.edit().putBoolean(KEY_APPS_BASELINE, value).apply()
+
+    private companion object {
+        const val KEY_MODE = "mode"
+        const val KEY_PARENT_UID = "parent_uid"
+        const val KEY_LOCKED = "locked"
+        const val KEY_LOCK_REASON = "lock_reason"
+        const val KEY_DEBUG_UNTIL = "debug_until"
+        const val KEY_APPS_BASELINE = "apps_baseline"
+    }
+}

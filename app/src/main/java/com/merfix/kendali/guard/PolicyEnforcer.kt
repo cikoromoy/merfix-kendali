@@ -1,0 +1,127 @@
+package com.merfix.kendali.guard
+
+import android.Manifest
+import android.app.admin.DevicePolicyManager
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import android.os.UserManager
+import android.util.Log
+import com.google.firebase.firestore.DocumentSnapshot
+import com.merfix.kendali.BuildConfig
+import com.merfix.kendali.admin.DeviceOwnerHelper
+import com.merfix.kendali.admin.KendaliAdminReceiver
+import com.merfix.kendali.data.AppPrefs
+import com.merfix.kendali.lock.LockController
+
+/** Hasil penerapan kebijakan, dilaporkan ke HP orang tua (field `security`). */
+data class SecurityReport(
+    val deviceOwner: Boolean,
+    val restrictions: List<String>,
+    val uninstallBlocked: Boolean,
+    val debuggingAllowed: Boolean,
+    val debuggingAllowedUntil: Long,
+    val batteryUnrestricted: Boolean,
+) {
+    fun toMap(): Map<String, Any?> = mapOf(
+        "deviceOwner" to deviceOwner,
+        "restrictions" to restrictions,
+        "uninstallBlocked" to uninstallBlocked,
+        "debuggingAllowed" to debuggingAllowed,
+        "debuggingAllowedUntil" to debuggingAllowedUntil.takeIf { it > 0 },
+        "batteryUnrestricted" to batteryUnrestricted,
+    )
+}
+
+/**
+ * Menerapkan restriction Device Owner supaya aplikasi tidak bisa dimatikan atau diakali.
+ * Aman dipanggil berulang (idempoten); GuardService memanggilnya tiap menit.
+ */
+object PolicyEnforcer {
+    private const val TAG = "PolicyEnforcer"
+
+    /** Restriction yang selalu aktif di HP anak. */
+    private val BASE_RESTRICTIONS = buildList {
+        add(UserManager.DISALLOW_FACTORY_RESET)
+        add(UserManager.DISALLOW_SAFE_BOOT)
+        add(UserManager.DISALLOW_ADD_USER)
+        add(UserManager.DISALLOW_REMOVE_USER)
+        add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
+        }
+        add(UserManager.DISALLOW_APPS_CONTROL)        // tidak bisa force stop / hapus data aplikasi
+        add(UserManager.DISALLOW_CONFIG_DATE_TIME)    // supaya jadwal (Tahap 5) tidak diakali ganti jam
+    }
+
+    @Volatile
+    var lastReport: SecurityReport? = null
+        private set
+
+    /** Baca perintah `policy` dari dokumen perangkat, simpan, lalu terapkan. */
+    fun handle(context: Context, prefs: AppPrefs, snap: DocumentSnapshot) {
+        val until = snap.getTimestamp("policy.allowDebuggingUntil")?.toDate()?.time ?: 0L
+        if (until != prefs.debugAllowedUntil) {
+            prefs.debugAllowedUntil = until
+            apply(context, prefs)
+        }
+    }
+
+    fun apply(context: Context, prefs: AppPrefs): SecurityReport {
+        val battery = isBatteryUnrestricted(context)
+        if (!DeviceOwnerHelper.isDeviceOwner(context)) {
+            return SecurityReport(false, emptyList(), false, true, 0, battery).also { lastReport = it }
+        }
+
+        val dpm = DeviceOwnerHelper.dpm(context)
+        val admin = KendaliAdminReceiver.component(context)
+        val applied = mutableListOf<String>()
+
+        BASE_RESTRICTIONS.forEach { r ->
+            runCatching { dpm.addUserRestriction(admin, r); applied += r }
+                .onFailure { Log.w(TAG, "gagal $r", it) }
+        }
+
+        // USB debugging: di build debug selalu boleh (supaya Device Owner bisa dicabut saat pengembangan).
+        // Di build release hanya boleh selama izin sementara dari orang tua masih berlaku.
+        val until = prefs.debugAllowedUntil
+        val allowDebug = BuildConfig.DEBUG || System.currentTimeMillis() < until
+        runCatching {
+            if (allowDebug) dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+            else {
+                dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+                applied += UserManager.DISALLOW_DEBUGGING_FEATURES
+            }
+        }
+
+        val uninstallBlocked = runCatching {
+            dpm.setUninstallBlocked(admin, context.packageName, true)
+            dpm.isUninstallBlocked(admin, context.packageName)
+        }.getOrDefault(false)
+
+        // Izin notifikasi untuk foreground service, tanpa dialog.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching {
+                dpm.setPermissionGrantState(
+                    admin, context.packageName, Manifest.permission.POST_NOTIFICATIONS,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED,
+                )
+            }
+        }
+
+        LockController.allowLockTask(context)
+
+        return SecurityReport(
+            deviceOwner = true,
+            restrictions = applied,
+            uninstallBlocked = uninstallBlocked,
+            debuggingAllowed = allowDebug,
+            debuggingAllowedUntil = if (BuildConfig.DEBUG) 0 else until,
+            batteryUnrestricted = battery,
+        ).also { lastReport = it }
+    }
+
+    fun isBatteryUnrestricted(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java)
+            .isIgnoringBatteryOptimizations(context.packageName)
+}

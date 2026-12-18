@@ -1,0 +1,20 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Konfigurasi Firebase milik sendiri, jangan di-commit
+app/google-services.json
+
+# Catatan pribadi (celah, keterbatasan) — repo publik
+docs/private/

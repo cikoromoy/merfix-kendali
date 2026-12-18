@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Merfix Kendali</string>
+    <string name="admin_description">Mengelola HP ini atas izin orang tua: mengunci layar, mengatur aplikasi, dan mencegah aplikasi dihapus.</string>
+</resources>
