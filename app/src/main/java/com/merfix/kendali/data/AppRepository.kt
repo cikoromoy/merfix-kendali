@@ -2,7 +2,6 @@ package com.merfix.kendali.data
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -44,11 +43,29 @@ class AppRepository(
         ).await()
     }
 
-    /** Simpan token FCM HP orang tua supaya Cloud Function bisa mengirim notifikasi. */
-    suspend fun registerFcmToken(parentUid: String, token: String? = null) {
-        val t = token ?: FirebaseMessaging.getInstance().token.await()
-        db.collection(Col.USERS).document(parentUid)
-            .set(mapOf("fcmTokens" to FieldValue.arrayUnion(t)), com.google.firebase.firestore.SetOptions.merge())
-            .await()
+    /** Semua permintaan install yang menunggu, dari semua HP anak milik orang tua ini. */
+    suspend fun pendingRequests(parentUid: String): List<PendingRequest> {
+        val devices = db.collection(Col.DEVICES).whereEqualTo("parentUid", parentUid).get().await()
+        return devices.documents.flatMap { d ->
+            val name = d.getString("name") ?: "HP anak"
+            col(d.id).whereEqualTo("status", AppStatus.PENDING).get().await().documents.map { a ->
+                PendingRequest(
+                    deviceId = d.id,
+                    deviceName = name,
+                    app = ChildApp(
+                        packageName = a.id,
+                        label = a.getString("label") ?: a.id,
+                        versionName = a.getString("versionName") ?: "",
+                        status = AppStatus.PENDING,
+                        isSystem = a.getBoolean("isSystem") ?: false,
+                        isStore = a.getBoolean("isStore") ?: false,
+                        protected = a.getBoolean("protected") ?: false,
+                        requestedAt = a.getTimestamp("requestedAt"),
+                    ),
+                )
+            }
+        }
     }
 }
+
+data class PendingRequest(val deviceId: String, val deviceName: String, val app: ChildApp)

@@ -22,9 +22,6 @@ import com.google.firebase.Timestamp
  *   label, versionName, installedAt: Long, isSystem, isStore, protected,
  *   status: allowed|blocked|pending|rejected, requestedAt, decidedAt
  *   (HP anak membuat dokumen; hanya orang tua yang boleh mengubah status)
- *
- * users/{parentUid}
- *   fcmTokens: [String]
  */
 data class ChildDevice(
     val id: String,
@@ -77,7 +74,6 @@ object Col {
     const val PAIRINGS = "pairings"
     const val DEVICES = "devices"
     const val APPS = "apps"
-    const val USERS = "users"
 }
 
 object AppStatus {

@@ -13,8 +13,6 @@ devices/{childUid}/apps/{packageName}
   status: "allowed" | "blocked" | "pending" | "rejected",
   requestedAt, decidedAt
 devices/{childUid}.pendingApps: Int
-users/{parentUid}
-  fcmTokens: [String]
 ```
 
 ## Pekerjaan
@@ -30,11 +28,13 @@ users/{parentUid}
 ### HP orang tua
 - [x] `ui/parent/AppsScreen`: daftar + cari + filter (Semua/Menunggu/Diblokir/Toko) + toggle izinkan/blokir
 - [x] Notifikasi "ingin memasang aplikasi" dengan tombol **Izinkan** / **Tolak & hapus** (`messaging/`)
-- [x] Simpan FCM token di `users/{parentUid}.fcmTokens` (+ minta izin notifikasi Android 13+)
+- [x] Izin notifikasi Android 13+ di HP orang tua
 
-### Cloud Functions (`functions/`, TypeScript)
-- [x] `functions/src/index.ts` `onAppInstallRequest`: trigger create dengan `status == "pending"` → FCM data-only ke orang tua, bersihkan token mati
-- [ ] Butuh paket Blaze; pemakaian dua HP masih di kuota gratis
+### Notifikasi tanpa server (paket Spark gratis)
+- [x] ~~Cloud Function + FCM~~ → dibatalkan supaya tidak perlu paket Blaze
+- [x] `messaging/RequestNotifier.check`: ambil semua `apps` berstatus pending milik orang tua, notifikasi yang belum pernah dinotifikasi
+- [x] Realtime saat aplikasi orang tua terbuka (dipicu perubahan `pendingApps`)
+- [x] `messaging/PendingRequestWorker`: WorkManager periodik ±15 menit di latar belakang
 
 ## Kriteria selesai
 - Install aplikasi dari Play Store di HP anak → ikon ada tapi tidak bisa dibuka → notifikasi muncul di HP orang tua dalam < 10 detik
@@ -46,4 +46,6 @@ users/{parentUid}
   orang tua hanya boleh mengubah `status` (+ `decidedAt`).
 - Celah kecil: aplikasi yang dipasang saat GuardService mati baru dibekukan di sinkron berikutnya (maks 15 menit
   atau saat service hidup lagi). Dengan Tahap 3 aktif, service hampir selalu hidup.
-- Ikon aplikasi belum dikirim ke HP orang tua (pakai huruf awal). Bisa ditambah nanti via Firebase Storage.
+- Notifikasi bisa telat ±15 menit (lebih lama saat HP orang tua hemat daya) kalau aplikasi orang tua tertutup;
+  aplikasi baru di HP anak tetap terkunci selama menunggu.
+- Ikon aplikasi belum dikirim ke HP orang tua (pakai huruf awal). Firebase Storage butuh paket Blaze, jadi kalau mau, ikon kecil disimpan sebagai base64 di Firestore.

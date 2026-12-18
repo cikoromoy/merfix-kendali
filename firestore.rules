@@ -90,10 +90,5 @@ service cloud.firestore {
         allow delete: if isChild() || isParent();
       }
     }
-
-    // Tahap 4: token FCM HP orang tua.
-    match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
-    }
   }
 }

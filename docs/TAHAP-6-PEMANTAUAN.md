@@ -27,8 +27,8 @@ devices/{childUid}/usage/{yyyy-MM-dd}
 - [ ] Peta lokasi terakhir + tombol "Perbarui lokasi sekarang"
 - [ ] Status baterai dan online di kartu HP anak
 
-### Cloud Functions
-- [ ] Terjadwal tiap 15 menit: HP anak yang `lastSeen` > 30 menit → notifikasi "HP anak offline"
+### Notifikasi di HP orang tua (tanpa Cloud Functions)
+- [ ] `PendingRequestWorker` juga mengecek: HP anak yang `lastSeen` > 30 menit → notifikasi "HP anak offline"
 - [ ] Notifikasi baterai < 15%
 
 ## Kriteria selesai

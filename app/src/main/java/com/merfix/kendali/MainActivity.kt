@@ -15,6 +15,8 @@ import com.google.firebase.auth.FirebaseUser
 import com.merfix.kendali.data.AppMode
 import com.merfix.kendali.data.AppPrefs
 import com.merfix.kendali.guard.GuardService
+import com.merfix.kendali.messaging.PendingRequestWorker
+import androidx.compose.ui.platform.LocalContext
 import com.merfix.kendali.lock.LockController
 import com.merfix.kendali.ui.ModeSelectScreen
 import com.merfix.kendali.ui.child.ChildHomeScreen
@@ -56,6 +58,7 @@ private fun AppRoot(prefs: AppPrefs, onChildPaired: () -> Unit) {
         )
     }
     val user by rememberAuthUser()
+    val context = LocalContext.current
 
     when (screen) {
         Screen.MODE_SELECT -> ModeSelectScreen(
@@ -79,7 +82,10 @@ private fun AppRoot(prefs: AppPrefs, onChildPaired: () -> Unit) {
                 ParentHomeScreen(
                     parentUid = u.uid,
                     email = u.email.orEmpty(),
-                    onLogout = { FirebaseAuth.getInstance().signOut() },
+                    onLogout = {
+                        PendingRequestWorker.cancel(context)
+                        FirebaseAuth.getInstance().signOut()
+                    },
                 )
             }
         }

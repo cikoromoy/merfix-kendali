@@ -93,15 +93,7 @@
             android:name=".apps.UninstallResultReceiver"
             android:exported="false" />
 
-        <!-- Tahap 4: notifikasi permintaan install di HP orang tua -->
-        <service
-            android:name=".messaging.KendaliMessagingService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
+        <!-- Tahap 4: tombol Izinkan / Tolak di notifikasi HP orang tua -->
         <receiver
             android:name=".messaging.InstallDecisionReceiver"
             android:exported="false" />

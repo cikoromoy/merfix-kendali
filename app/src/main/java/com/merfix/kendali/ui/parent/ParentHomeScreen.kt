@@ -21,8 +21,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.merfix.kendali.data.AppRepository
-import com.merfix.kendali.messaging.KendaliMessagingService
+import com.merfix.kendali.messaging.PendingRequestWorker
+import com.merfix.kendali.messaging.RequestNotifier
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
@@ -91,18 +91,23 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
         deviceRepo.observeDevices(parentUid).catch { emit(emptyList()) }
     }.collectAsStateWithLifecycle(initialValue = null)
 
-    // Tahap 4: daftarkan token FCM + minta izin notifikasi (Android 13+).
+    // Tahap 4: notifikasi permintaan (tanpa Cloud Functions) + izin notifikasi Android 13+.
     val context = LocalContext.current
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
     LaunchedEffect(parentUid) {
-        KendaliMessagingService.ensureChannels(context)
+        RequestNotifier.ensureChannel(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        runCatching { AppRepository().registerFcmToken(parentUid) }
+        PendingRequestWorker.schedule(context)
+    }
+    // Realtime selama aplikasi terbuka: cek begitu jumlah permintaan di salah satu HP anak berubah.
+    val pendingTotal = devices?.sumOf { it.pendingApps } ?: 0
+    LaunchedEffect(parentUid, pendingTotal) {
+        if (pendingTotal > 0) runCatching { RequestNotifier.check(context, parentUid) }
     }
 
     var appsFor by remember { mutableStateOf<String?>(null) }

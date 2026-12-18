@@ -10,7 +10,8 @@ Anak usia SMP dan paham teknologi, jadi setiap fitur harus tahan diakali.
 ## Stack
 - Kotlin + Jetpack Compose, minSdk 26, targetSdk/compileSdk 35, package `com.merfix.kendali`
 - Navigasi sederhana berbasis state di `MainActivity.kt` (tanpa navigation-compose)
-- Firebase: Auth (email = orang tua, anonim = anak), Firestore, FCM; Cloud Functions mulai Tahap 4
+- Firebase paket **Spark (gratis)**: Auth (email = orang tua, anonim = anak) dan Firestore saja.
+  Tidak ada Cloud Functions / FCM. Notifikasi ke orang tua = HP orang tua mengecek sendiri (WorkManager).
 - Device Owner via `admin/KendaliAdminReceiver.kt` dan `admin/DeviceOwnerHelper.kt`
 
 ## Struktur kode
@@ -23,12 +24,11 @@ app/src/main/java/com/merfix/kendali/
   data/                  AppPrefs, model, repository Firestore
   guard/                 GuardService (foreground), CommandListener, PolicyEnforcer, BootReceiver
   lock/                  LockController (listener + status kunci) dan LockActivity (kiosk)
-  messaging/             FCM di HP orang tua + tombol aksi notifikasi
+  messaging/             notifikasi di HP orang tua: RequestNotifier, PendingRequestWorker, tombol aksi
   ui/parent/             layar HP orang tua
   ui/child/              layar HP anak
   util/                  QR, format waktu
 firestore.rules          aturan keamanan (deploy: firebase deploy --only firestore:rules)
-functions/               Cloud Functions (TypeScript, Node 22); cek: cd functions && npx tsc --noEmit
 docs/                    rencana per tahap
 ```
 
@@ -43,6 +43,7 @@ docs/                    rencana per tahap
 - Perintah baru dari orang tua = field baru di `devices/{id}` yang dibaca `CommandListener`;
   tambahkan juga ke `parentSendsCommand()` dan daftar terlarang di `childUpdatesStatus()` pada rules.
 - Jangan pernah memblokir USB debugging di build debug (lihat `PolicyEnforcer`).
+- Jangan menambah fitur yang butuh paket Blaze (Cloud Functions, dll.): pemilik tidak mau risiko tagihan.
 
 ## Perintah
 ```bash

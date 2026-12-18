@@ -21,19 +21,14 @@ Rencana lengkap per tahap ada di [docs/ROADMAP.md](docs/ROADMAP.md).
    ```
    Atau salin isi `firestore.rules` ke tab **Rules** di console.
 
-## Cloud Functions (mulai Tahap 4)
+## Paket Firebase: cukup Spark (gratis)
 
-Notifikasi "anak ingin memasang aplikasi" dikirim oleh Cloud Function. Ini butuh paket **Blaze**
-(bayar sesuai pemakaian; untuk beberapa HP biasanya tetap Rp0 karena masih di kuota gratis).
-Pasang batas anggaran di Google Cloud Billing supaya aman.
+Aplikasi ini sengaja **tidak memakai Cloud Functions / FCM**, jadi tidak perlu upgrade ke Blaze dan
+tidak perlu kartu kredit. Notifikasi permintaan di HP orang tua dibuat oleh aplikasi itu sendiri:
+- langsung, selama aplikasi Kendali terbuka di HP orang tua;
+- berkala ±15 menit di latar belakang (WorkManager). Saat HP orang tua hemat daya, bisa lebih lama.
 
-```bash
-cd functions && npm install && cd ..
-firebase deploy --only functions,firestore:rules
-```
-
-Tanpa Cloud Function, persetujuan tetap bisa dilakukan dari menu **Aplikasi** di kartu HP anak,
-hanya saja tidak ada notifikasi.
+Selama menunggu keputusan, aplikasi baru di HP anak tetap terkunci.
 
 ## Build dan pasang
 

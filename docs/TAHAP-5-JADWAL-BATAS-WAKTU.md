@@ -32,7 +32,7 @@ devices/{childUid}/requests/{id}
 - [ ] Editor jadwal (hari, jam mulai–selesai)
 - [ ] Atur batas harian
 - [ ] Notifikasi permintaan + Setujui (pilih +15/30/60 menit) / Tolak
-- [ ] Cloud Function: notifikasi untuk `requests/` baru
+- [ ] Notifikasi `requests/` baru lewat `RequestNotifier` + `PendingRequestWorker` (tanpa Cloud Functions)
 
 ## Kriteria selesai
 - Mode pesawat di HP anak → jadwal tetap berjalan

@@ -22,7 +22,7 @@ class InstallDecisionReceiver : BroadcastReceiver() {
         val pkg = intent.getStringExtra(EXTRA_PKG) ?: return
         val status = intent.getStringExtra(EXTRA_STATUS) ?: return
         context.getSystemService(NotificationManager::class.java)
-            .cancel(KendaliMessagingService.notificationId(deviceId, pkg))
+            .cancel(RequestNotifier.notificationId(deviceId, pkg))
 
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
