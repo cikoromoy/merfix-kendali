@@ -1,0 +1,45 @@
+# CLAUDE.md — Merfix Kendali
+
+Panduan untuk Claude Code saat bekerja di repo ini.
+
+## Tentang proyek
+Aplikasi Android **pribadi** (tidak masuk Play Store) untuk mengunci dan memantau HP anak dari HP orang tua.
+Satu APK, dua mode: **Orang tua** dan **Anak**. HP anak dijadikan **Device Owner** lewat ADB.
+Anak usia SMP dan paham teknologi, jadi setiap fitur harus tahan diakali.
+
+## Stack
+- Kotlin + Jetpack Compose, minSdk 26, targetSdk/compileSdk 35, package `com.merfix.kendali`
+- Navigasi sederhana berbasis state di `MainActivity.kt` (tanpa navigation-compose)
+- Firebase: Auth (email = orang tua, anonim = anak), Firestore, FCM; Cloud Functions mulai Tahap 4
+- Device Owner via `admin/KendaliAdminReceiver.kt` dan `admin/DeviceOwnerHelper.kt`
+
+## Struktur kode
+```
+app/src/main/java/com/merfix/kendali/
+  MainActivity.kt        root + pemilihan layar
+  KendaliApp.kt          Application, memegang AppPrefs
+  admin/                 DeviceAdminReceiver, helper DevicePolicyManager
+  data/                  AppPrefs, model, repository Firestore
+  ui/parent/             layar HP orang tua
+  ui/child/              layar HP anak
+  util/                  QR, format waktu
+firestore.rules          aturan keamanan (deploy: firebase deploy --only firestore:rules)
+docs/                    rencana per tahap
+```
+
+## Aturan kerja
+- Kerjakan per tahap sesuai `docs/TAHAP-N-*.md`; satu branch per tahap (`tahap-N-...`).
+- Setiap perubahan struktur Firestore → perbarui `firestore.rules` dan bagian "Struktur Firestore" di `docs/ROADMAP.md`.
+- Teks UI dalam Bahasa Indonesia.
+- Uji fitur Device Owner dengan build **debug** (testOnly) supaya bisa dicabut: lihat README.
+- Jangan commit `app/google-services.json`.
+- Mode anak tidak boleh bisa diganti dari UI setelah dipasangkan.
+- HP anak harus tetap menjalankan aturan terakhir saat offline (mulai Tahap 5 disimpan di Room).
+
+## Perintah
+```bash
+./gradlew assembleDebug
+adb install -t app/build/outputs/apk/debug/app-debug.apk
+adb shell dpm set-device-owner com.merfix.kendali/.admin.KendaliAdminReceiver
+adb shell dpm remove-active-admin com.merfix.kendali/.admin.KendaliAdminReceiver   # debug saja
+```

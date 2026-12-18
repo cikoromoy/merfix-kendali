@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Build debug ditandai testOnly supaya status Device Owner bisa dicabut lagi lewat ADB
+  selama pengembangan:  adb shell dpm remove-active-admin com.merfix.kendali/.admin.KendaliAdminReceiver
+  Build release TIDAK testOnly, jadi tidak bisa dicabut dengan cara itu.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:testOnly="true"
+        tools:ignore="HardcodedDebugMode" />
+</manifest>

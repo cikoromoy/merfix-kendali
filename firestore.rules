@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Aturan keamanan Merfix Kendali (Tahap 1).
+// HP orang tua: login email/kata sandi. HP anak: login anonim.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function pairing(code) {
+      return getAfter(/databases/$(database)/documents/pairings/$(code)).data;
+    }
+
+    // Kode pairing 6 digit, dibuat HP orang tua, diklaim sekali oleh HP anak.
+    match /pairings/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.parentUid == request.auth.uid
+        && request.resource.data.claimedBy == null
+        && request.resource.data.expiresAt is timestamp;
+      allow update: if signedIn()
+        && resource.data.claimedBy == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy'])
+        && request.resource.data.claimedBy == request.auth.uid;
+      allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
+    }
+
+    // Satu dokumen per HP anak; ID dokumen = UID anonim HP anak.
+    match /devices/{deviceId} {
+      allow read: if signedIn()
+        && (resource.data.parentUid == request.auth.uid || deviceId == request.auth.uid);
+
+      // Hanya boleh dibuat dalam transaksi yang sama dengan klaim kode pairing.
+      allow create: if signedIn()
+        && deviceId == request.auth.uid
+        && request.resource.data.pairingCode is string
+        && pairing(request.resource.data.pairingCode).claimedBy == request.auth.uid
+        && pairing(request.resource.data.pairingCode).parentUid == request.resource.data.parentUid;
+
+      // HP anak memperbarui statusnya sendiri, tapi tidak bisa pindah ke orang tua lain.
+      allow update: if signedIn()
+        && deviceId == request.auth.uid
+        && request.resource.data.parentUid == resource.data.parentUid
+        && request.resource.data.pairingCode == resource.data.pairingCode;
+
+      allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
+    }
+  }
+}
