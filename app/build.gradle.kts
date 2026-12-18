@@ -18,16 +18,19 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "0.4.0-lokal"
     }
 
-    // Kunci tanda tangan release dibaca dari environment (GitHub Secrets di CI).
+    // Kunci tanda tangan release ada di folder signing/ (keputusan pemilik: disimpan di repo).
     // Kunci HARUS selalu sama; kalau berubah, update aplikasi di HP anak akan ditolak Android.
-    val releaseKeystore = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    val signingProps = java.util.Properties().apply {
+        rootProject.file("signing/keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    val releaseKeystore = rootProject.file("signing/release.jks").takeIf { it.exists() }
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = releaseKeystore
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS") ?: "kendali"
-                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias", "kendali")
+                keyPassword = signingProps.getProperty("storePassword")
             }
         }
     }

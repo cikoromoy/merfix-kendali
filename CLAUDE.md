@@ -46,7 +46,7 @@ docs/                    rencana per tahap
   tambahkan juga ke `parentSendsCommand()` dan daftar terlarang di `childUpdatesStatus()` pada rules.
 - Jangan pernah memblokir USB debugging di build debug (lihat `PolicyEnforcer`).
 - Rilis: push ke `main` → workflow `release-apk.yml` membuat APK release bertanda tangan + GitHub Release
-  (link tetap `releases/latest/download/merfix-kendali.apk`). Jangan pernah mengganti keystore release.
+  (link tetap `releases/latest/download/merfix-kendali.apk`). Keystore release ada di `signing/` — jangan pernah diganti atau dihapus.
 - Jangan menambah fitur yang butuh paket Blaze (Cloud Functions, dll.): pemilik tidak mau risiko tagihan.
 
 ## Perintah

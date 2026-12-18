@@ -11,6 +11,7 @@
 *.apk
 *.aab
 *.jks
+!signing/release.jks
 *.keystore
 
 # Konfigurasi Firebase milik sendiri, jangan di-commit

@@ -32,32 +32,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Secrets yang dibutuhkan (Settings › Secrets and variables › Actions):
-      #   GOOGLE_SERVICES_JSON  isi file google-services.json
-      #   KEYSTORE_BASE64       keystore release dalam base64
-      #   KEYSTORE_PASSWORD     kata sandi keystore & key (alias: kendali)
-      - name: Siapkan konfigurasi & kunci tanda tangan
+      # Secret yang dibutuhkan: GOOGLE_SERVICES_JSON (isi file google-services.json).
+      # Kunci tanda tangan release ada di folder signing/.
+      - name: Siapkan google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          missing=""
-          [ -z "$GOOGLE_SERVICES_JSON" ] && missing="$missing GOOGLE_SERVICES_JSON"
-          [ -z "$KEYSTORE_BASE64" ] && missing="$missing KEYSTORE_BASE64"
-          [ -z "$KEYSTORE_PASSWORD" ] && missing="$missing KEYSTORE_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Secret belum diisi:$missing"
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Secret GOOGLE_SERVICES_JSON belum diisi"
             exit 1
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: kendali
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace --no-daemon

@@ -37,16 +37,12 @@ Link unduhan selalu ke versi terbaru:
 
 https://github.com/cikoromoy/merfix-kendali/releases/latest/download/merfix-kendali.apk
 
-Secrets yang dibutuhkan (Settings › Secrets and variables › Actions):
+Secret yang dibutuhkan (Settings › Secrets and variables › Actions): `GOOGLE_SERVICES_JSON`
+berisi seluruh isi `google-services.json`.
 
-| Name | Isi |
-|---|---|
-| `GOOGLE_SERVICES_JSON` | seluruh isi `google-services.json` |
-| `KEYSTORE_BASE64` | keystore release dalam bentuk base64 |
-| `KEYSTORE_PASSWORD` | kata sandi keystore (alias `kendali`) |
-
-**Keystore wajib disimpan baik-baik dan tidak boleh diganti.** Kalau keystore berubah, Android menolak
-update aplikasi, dan aplikasi Device Owner tidak bisa di-uninstall — satu-satunya jalan adalah reset pabrik.
+Kunci tanda tangan release ada di `signing/` (sengaja disimpan di repo). **Jangan pernah diganti.**
+Kalau kunci berubah, Android menolak update aplikasi, dan aplikasi Device Owner tidak bisa di-uninstall —
+satu-satunya jalan adalah reset pabrik.
 
 APK release **tidak** test-only: bisa dipasang dengan diklik, tapi Device Owner tidak bisa dicabut lewat ADB.
 
