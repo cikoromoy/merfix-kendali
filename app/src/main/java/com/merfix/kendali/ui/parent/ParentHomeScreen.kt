@@ -12,7 +12,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.UserManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.merfix.kendali.data.AppRepository
+import com.merfix.kendali.messaging.KendaliMessagingService
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
@@ -80,6 +90,27 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
     val devices by remember(parentUid) {
         deviceRepo.observeDevices(parentUid).catch { emit(emptyList()) }
     }.collectAsStateWithLifecycle(initialValue = null)
+
+    // Tahap 4: daftarkan token FCM + minta izin notifikasi (Android 13+).
+    val context = LocalContext.current
+    val notifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(parentUid) {
+        KendaliMessagingService.ensureChannels(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        runCatching { AppRepository().registerFcmToken(parentUid) }
+    }
+
+    var appsFor by remember { mutableStateOf<String?>(null) }
+    val appsDevice = devices?.firstOrNull { it.id == appsFor }
+    if (appsDevice != null) {
+        AppsScreen(appsDevice, onBack = { appsFor = null })
+        return
+    }
 
     var pairingCode by remember { mutableStateOf<String?>(null) }
     var toRemove by remember { mutableStateOf<ChildDevice?>(null) }
@@ -165,6 +196,7 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                         onLock = { toLock = d },
                         onUnlock = { sendLock(d, locked = false, reason = null) },
                         onRemove = { toRemove = d },
+                        onApps = { appsFor = d.id },
                         onDebugAllowance = { minutes ->
                             scope.launch {
                                 runCatching { deviceRepo.setDebugAllowance(d.id, parentUid, minutes) }
@@ -230,6 +262,7 @@ private fun DeviceCard(
     onLock: () -> Unit,
     onUnlock: () -> Unit,
     onRemove: () -> Unit,
+    onApps: () -> Unit,
     onDebugAllowance: (minutes: Int) -> Unit,
 ) {
     val lock = d.lock
@@ -307,6 +340,16 @@ private fun DeviceCard(
                     Spacer(Modifier.width(8.dp))
                     Text("Kunci sekarang")
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onApps, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Apps, null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (d.pendingApps > 0) "Aplikasi · ${d.pendingApps} menunggu persetujuan"
+                    else "Aplikasi"
+                )
             }
 
             TextButton(onClick = { showSecurity = !showSecurity }) {

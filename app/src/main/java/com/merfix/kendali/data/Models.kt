@@ -16,6 +16,15 @@ import com.google.firebase.Timestamp
  *   policy: { allowDebuggingUntil: Timestamp?, by: String, at: Timestamp }  (ditulis orang tua)
  *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
  *               debuggingAllowed, debuggingAllowedUntil: Long?, batteryUnrestricted } (ditulis HP anak)
+ *   pendingApps: Int                                                       (ditulis HP anak)
+ *
+ * devices/{childUid}/apps/{packageName}
+ *   label, versionName, installedAt: Long, isSystem, isStore, protected,
+ *   status: allowed|blocked|pending|rejected, requestedAt, decidedAt
+ *   (HP anak membuat dokumen; hanya orang tua yang boleh mengubah status)
+ *
+ * users/{parentUid}
+ *   fcmTokens: [String]
  */
 data class ChildDevice(
     val id: String,
@@ -29,6 +38,7 @@ data class ChildDevice(
     val security: SecurityInfo,
     /** Izin USB debugging sementara yang diberikan orang tua (perintah). */
     val debugAllowedUntil: Timestamp?,
+    val pendingApps: Int,
 ) {
     /** Dianggap offline kalau tidak ada kabar lebih dari 30 menit (heartbeat tiap 15 menit). */
     fun isOnline(now: Long): Boolean =
@@ -66,4 +76,24 @@ data class LockInfo(
 object Col {
     const val PAIRINGS = "pairings"
     const val DEVICES = "devices"
+    const val APPS = "apps"
+    const val USERS = "users"
 }
+
+object AppStatus {
+    const val ALLOWED = "allowed"
+    const val BLOCKED = "blocked"
+    const val PENDING = "pending"
+    const val REJECTED = "rejected"
+}
+
+data class ChildApp(
+    val packageName: String,
+    val label: String,
+    val versionName: String,
+    val status: String,
+    val isSystem: Boolean,
+    val isStore: Boolean,
+    val protected: Boolean,
+    val requestedAt: Timestamp?,
+)

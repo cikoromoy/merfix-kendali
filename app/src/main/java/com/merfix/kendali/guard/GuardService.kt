@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.merfix.kendali.KendaliApp
 import com.merfix.kendali.MainActivity
 import com.merfix.kendali.R
+import com.merfix.kendali.apps.AppGuard
 import com.merfix.kendali.data.DeviceRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,8 @@ import kotlinx.coroutines.launch
  * Layanan yang selalu hidup di HP anak:
  * - menjalankan [CommandListener] (perintah kunci & kebijakan dari orang tua),
  * - menerapkan ulang [PolicyEnforcer] tiap menit (juga mencabut izin debugging yang kedaluwarsa),
- * - mengirim heartbeat + laporan keamanan tiap 15 menit.
+ * - mengirim heartbeat + laporan keamanan + sinkron daftar aplikasi tiap 15 menit,
+ * - memantau install/uninstall aplikasi secara realtime ([AppGuard]).
  * Dinyalakan ulang otomatis oleh [BootReceiver], START_STICKY, dan onTaskRemoved.
  */
 class GuardService : Service() {
@@ -54,6 +56,7 @@ class GuardService : Service() {
             stopSelf(); return START_NOT_STICKY
         }
         ensureListener()
+        AppGuard.registerPackageReceiver(this, prefs) { FirebaseAuth.getInstance().currentUser?.uid }
         if (loop?.isActive != true) loop = scope.launch { runLoop() }
         return START_STICKY
     }
@@ -78,6 +81,8 @@ class GuardService : Service() {
                 .onFailure { Log.w(TAG, "apply gagal", it) }
             if (minute % HEARTBEAT_EVERY_MIN == 0) {
                 FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+                    runCatching { AppGuard.fullSync(this, prefs, uid) }
+                        .onFailure { Log.w(TAG, "sinkron aplikasi gagal", it) }
                     runCatching { repo.heartbeat(this, uid) }
                         .onFailure { Log.w(TAG, "heartbeat gagal", it) }
                 }

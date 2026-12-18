@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Aturan keamanan Merfix Kendali (sampai Tahap 3).
+// Aturan keamanan Merfix Kendali (sampai Tahap 4).
 // HP orang tua: login email/kata sandi. HP anak: login anonim.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -68,6 +68,32 @@ service cloud.firestore {
       }
 
       allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
+
+      // Tahap 4: daftar aplikasi HP anak.
+      // HP anak membuat dokumen (allowed saat baseline, pending untuk install baru) dan
+      // memperbarui info versi; hanya orang tua yang boleh mengubah status.
+      match /apps/{pkg} {
+        function device() {
+          return get(/databases/$(database)/documents/devices/$(deviceId)).data;
+        }
+        function isParent() { return signedIn() && device().parentUid == request.auth.uid; }
+        function isChild() { return signedIn() && deviceId == request.auth.uid; }
+
+        allow read: if isParent() || isChild();
+        allow create: if isChild() && request.resource.data.status in ['allowed', 'pending'];
+        allow update: if (isParent()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt'])
+            && request.resource.data.status in ['allowed', 'blocked', 'rejected']
+            && request.resource.data.decidedAt == request.time)
+          || (isChild()
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'decidedAt']));
+        allow delete: if isChild() || isParent();
+      }
+    }
+
+    // Tahap 4: token FCM HP orang tua.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
   }
 }

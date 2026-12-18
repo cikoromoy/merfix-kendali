@@ -36,11 +36,17 @@ class AppPrefs(context: Context) {
         get() = sp.getLong(KEY_DEBUG_UNTIL, 0L)
         set(value) = sp.edit().putLong(KEY_DEBUG_UNTIL, value).apply()
 
+    /** Sudah pernah sinkron daftar aplikasi awal (aplikasi lama otomatis diizinkan). */
+    var appsBaselineDone: Boolean
+        get() = sp.getBoolean(KEY_APPS_BASELINE, false)
+        set(value) = sp.edit().putBoolean(KEY_APPS_BASELINE, value).apply()
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
         const val KEY_LOCKED = "locked"
         const val KEY_LOCK_REASON = "lock_reason"
         const val KEY_DEBUG_UNTIL = "debug_until"
+        const val KEY_APPS_BASELINE = "apps_baseline"
     }
 }

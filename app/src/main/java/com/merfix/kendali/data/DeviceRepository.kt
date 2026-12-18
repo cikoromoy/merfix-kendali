@@ -53,6 +53,7 @@ class DeviceRepository(
                             batteryUnrestricted = d.getBoolean("security.batteryUnrestricted") ?: false,
                         ),
                         debugAllowedUntil = d.getTimestamp("policy.allowDebuggingUntil"),
+                        pendingApps = d.getLong("pendingApps")?.toInt() ?: 0,
                     )
                 }.sortedBy { it.name }
                 trySend(list)
