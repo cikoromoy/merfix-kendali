@@ -30,16 +30,25 @@ tidak perlu kartu kredit. Notifikasi permintaan di HP orang tua dibuat oleh apli
 
 Selama menunggu keputusan, aplikasi baru di HP anak tetap terkunci.
 
-## Build otomatis di GitHub Actions
+## Build otomatis (APK release)
 
-Setiap push ke repo membuat APK debug di tab **Actions** › run terbaru › bagian **Artifacts**.
+Setiap push ke `main` membuat APK **release** bertanda tangan dan menerbitkannya di halaman **Releases**.
+Link unduhan selalu ke versi terbaru:
 
-Supaya APK terhubung ke Firebase Anda, simpan isi `google-services.json` sebagai Secret (sekali saja):
-1. Repo di GitHub › **Settings** › **Secrets and variables** › **Actions** › **New repository secret**.
-2. Name: `GOOGLE_SERVICES_JSON`; Secret: tempel **seluruh isi** file `google-services.json`.
-3. Simpan, lalu jalankan ulang build (tab Actions › Build APK › **Run workflow**).
+https://github.com/cikoromoy/merfix-kendali/releases/latest/download/merfix-kendali.apk
 
-Tanpa Secret, build tetap jalan tapi APK-nya bernama `...-TANPA-FIREBASE` dan tidak bisa login.
+Secrets yang dibutuhkan (Settings › Secrets and variables › Actions):
+
+| Name | Isi |
+|---|---|
+| `GOOGLE_SERVICES_JSON` | seluruh isi `google-services.json` |
+| `KEYSTORE_BASE64` | keystore release dalam bentuk base64 |
+| `KEYSTORE_PASSWORD` | kata sandi keystore (alias `kendali`) |
+
+**Keystore wajib disimpan baik-baik dan tidak boleh diganti.** Kalau keystore berubah, Android menolak
+update aplikasi, dan aplikasi Device Owner tidak bisa di-uninstall — satu-satunya jalan adalah reset pabrik.
+
+APK release **tidak** test-only: bisa dipasang dengan diklik, tapi Device Owner tidak bisa dicabut lewat ADB.
 
 ## Build dan pasang
 
