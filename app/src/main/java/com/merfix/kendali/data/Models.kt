@@ -11,6 +11,8 @@ import com.google.firebase.Timestamp
  * devices/{childUid}          (childUid = UID anonim HP anak)
  *   parentUid, pairingCode, name, model, androidVersion,
  *   isDeviceOwner: Boolean, appVersion, lastSeen: Timestamp, pairedAt: Timestamp
+ *   lock: { locked: Boolean, reason: String?, by: String, at: Timestamp }   (ditulis orang tua)
+ *   lockApplied: Boolean, lockAppliedAt: Timestamp                          (ditulis HP anak)
  */
 data class ChildDevice(
     val id: String,
@@ -20,7 +22,25 @@ data class ChildDevice(
     val isDeviceOwner: Boolean,
     val appVersion: String,
     val lastSeen: Timestamp?,
+    val lock: LockInfo,
 )
+
+data class LockInfo(
+    /** Perintah terakhir dari orang tua. */
+    val locked: Boolean,
+    val reason: String?,
+    val commandAt: Timestamp?,
+    /** Konfirmasi dari HP anak. */
+    val applied: Boolean,
+    val appliedAt: Timestamp?,
+) {
+    /** Perintah sudah dikirim tapi HP anak belum mengonfirmasi. */
+    val pending: Boolean
+        get() = commandAt != null && (appliedAt == null || appliedAt < commandAt)
+
+    /** Status yang benar-benar berlaku di HP anak saat ini. */
+    val effectiveLocked: Boolean get() = if (pending) applied else locked
+}
 
 object Col {
     const val PAIRINGS = "pairings"

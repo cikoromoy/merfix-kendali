@@ -18,7 +18,7 @@ Rincian tiap tahap: [1](TAHAP-1-FONDASI.md) · [2](TAHAP-2-KUNCI-HP.md) · [3](T
    - Daftar HP anak realtime + status Device Owner + terakhir aktif
    - DeviceAdminReceiver + panduan `dpm set-device-owner`
    - Aturan keamanan Firestore
-2. **Kunci HP** — perintah kunci/buka realtime (Firestore listener), mode kiosk (`setLockTaskPackages` + `startLockTask`), layar kunci di HP anak
+2. **Kunci HP** ✅ (branch `tahap-2-kunci-hp`) — perintah kunci/buka realtime (Firestore listener), mode kiosk (`setLockTaskPackages` + `startLockTask`), layar kunci di HP anak
 3. **Anti-akal-akalan** — restriction (factory reset, safe mode, add user, debugging, unknown sources), foreground service, BOOT_COMPLETED, abaikan optimasi baterai
 4. **Kontrol aplikasi** — blokir/buka aplikasi (`setPackagesSuspended`), persetujuan install (ACTION_PACKAGE_ADDED → bekukan → Izinkan/Tolak → uninstall otomatis), Cloud Function FCM ke HP orang tua
 5. **Jadwal & batas waktu** — jadwal kunci, batas waktu layar harian, tombol "Minta izin/tambah waktu", aturan offline (Room)
@@ -28,5 +28,7 @@ Rincian tiap tahap: [1](TAHAP-1-FONDASI.md) · [2](TAHAP-2-KUNCI-HP.md) · [3](T
 ```
 pairings/{kode}   parentUid, claimedBy, createdAt, expiresAt
 devices/{childUid} parentUid, pairingCode, name, model, androidVersion,
-                   isDeviceOwner, appVersion, lastSeen, pairedAt
+                   isDeviceOwner, appVersion, lastSeen, pairedAt,
+                   lock { locked, reason, by, at }      ← ditulis orang tua
+                   lockApplied, lockAppliedAt           ← ditulis HP anak
 ```

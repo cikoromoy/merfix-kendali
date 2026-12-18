@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Aturan keamanan Merfix Kendali (Tahap 1).
+// Aturan keamanan Merfix Kendali (sampai Tahap 2).
 // HP orang tua: login email/kata sandi. HP anak: login anonim.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -37,11 +37,24 @@ service cloud.firestore {
         && pairing(request.resource.data.pairingCode).claimedBy == request.auth.uid
         && pairing(request.resource.data.pairingCode).parentUid == request.resource.data.parentUid;
 
-      // HP anak memperbarui statusnya sendiri, tapi tidak bisa pindah ke orang tua lain.
-      allow update: if signedIn()
-        && deviceId == request.auth.uid
-        && request.resource.data.parentUid == resource.data.parentUid
-        && request.resource.data.pairingCode == resource.data.pairingCode;
+      allow update: if signedIn() && (parentSendsLock() || childUpdatesStatus());
+
+      // Orang tua hanya boleh mengubah perintah `lock` (Tahap 2).
+      function parentSendsLock() {
+        return resource.data.parentUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lock'])
+          && request.resource.data.lock.locked is bool
+          && request.resource.data.lock.by == request.auth.uid
+          && request.resource.data.lock.at == request.time;
+      }
+
+      // HP anak memperbarui statusnya sendiri, tapi tidak bisa mengubah perintah kunci
+      // atau pindah ke orang tua lain.
+      function childUpdatesStatus() {
+        return deviceId == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['lock', 'parentUid', 'pairingCode']);
+      }
 
       allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
     }

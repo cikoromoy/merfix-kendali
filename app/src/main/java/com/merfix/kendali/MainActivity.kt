@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.merfix.kendali.data.AppMode
 import com.merfix.kendali.data.AppPrefs
+import com.merfix.kendali.lock.LockController
 import com.merfix.kendali.ui.ModeSelectScreen
 import com.merfix.kendali.ui.child.ChildHomeScreen
 import com.merfix.kendali.ui.child.ChildPairScreen
@@ -27,8 +28,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = (application as KendaliApp).prefs
         setContent {
-            KendaliTheme { AppRoot(prefs) }
+            KendaliTheme { AppRoot(prefs, onChildPaired = { (application as KendaliApp).onChildPaired() }) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // HP anak: kalau status terakhir "terkunci", kembali ke layar kunci (juga saat offline).
+        LockController.enforce(this)
     }
 }
 
@@ -36,7 +43,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen { MODE_SELECT, PARENT, CHILD_PAIR, CHILD_HOME }
 
 @Composable
-private fun AppRoot(prefs: AppPrefs) {
+private fun AppRoot(prefs: AppPrefs, onChildPaired: () -> Unit) {
     var screen by remember {
         mutableStateOf(
             when {
@@ -80,6 +87,7 @@ private fun AppRoot(prefs: AppPrefs) {
             onPaired = { parentUid ->
                 prefs.parentUid = parentUid
                 prefs.mode = AppMode.CHILD
+                onChildPaired()
                 screen = Screen.CHILD_HOME
             },
         )

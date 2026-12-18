@@ -31,6 +31,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Layar kunci HP anak (mode kiosk). Task terpisah supaya tidak bercampur dengan layar utama. -->
+        <activity
+            android:name=".lock.LockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:lockTaskMode="if_whitelisted"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.merfix.kendali.lock"
+            android:theme="@style/Theme.Kendali"
+            android:turnScreenOn="true" />
+
         <!-- Pemindai QR (zxing): ikuti orientasi HP, bawaan library-nya landscape -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"

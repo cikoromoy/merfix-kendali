@@ -11,6 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -67,6 +75,14 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
 
     var pairingCode by remember { mutableStateOf<String?>(null) }
     var toRemove by remember { mutableStateOf<ChildDevice?>(null) }
+    var toLock by remember { mutableStateOf<ChildDevice?>(null) }
+
+    fun sendLock(d: ChildDevice, locked: Boolean, reason: String?) {
+        scope.launch {
+            runCatching { deviceRepo.setLock(d.id, parentUid, locked, reason) }
+                .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+        }
+    }
 
     // Jam untuk memperbarui teks "x menit lalu".
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -136,7 +152,12 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(list, key = { it.id }) { d ->
-                    DeviceCard(d, now, onRemove = { toRemove = d })
+                    DeviceCard(
+                        d, now,
+                        onLock = { toLock = d },
+                        onUnlock = { sendLock(d, locked = false, reason = null) },
+                        onRemove = { toRemove = d },
+                    )
                 }
             }
         }
@@ -148,6 +169,17 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
             onDismiss = {
                 pairingCode = null
                 scope.launch { pairingRepo.deletePairing(code) }
+            },
+        )
+    }
+
+    toLock?.let { d ->
+        LockReasonDialog(
+            deviceName = d.name,
+            onDismiss = { toLock = null },
+            onConfirm = { reason ->
+                toLock = null
+                sendLock(d, locked = true, reason = reason)
             },
         )
     }
@@ -172,30 +204,117 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
 }
 
 @Composable
-private fun DeviceCard(d: ChildDevice, now: Long, onRemove: () -> Unit) {
+private fun DeviceCard(
+    d: ChildDevice,
+    now: Long,
+    onLock: () -> Unit,
+    onUnlock: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val lock = d.lock
     Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.PhoneAndroid, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(d.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Android ${d.androidVersion} · aplikasi v${d.appVersion}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    "Terakhir aktif: ${d.lastSeen.relativeId(now)}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(6.dp))
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.PhoneAndroid, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(d.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Android ${d.androidVersion} · aplikasi v${d.appVersion}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        "Terakhir aktif: ${d.lastSeen.relativeId(now)}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                IconButton(onClick = onRemove) { Icon(Icons.Filled.Delete, "Hapus") }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(
                     onClick = {},
-                    label = {
-                        Text(if (d.isDeviceOwner) "Device Owner aktif" else "Device Owner belum aktif")
+                    label = { Text(if (d.isDeviceOwner) "Device Owner aktif" else "Device Owner belum aktif") },
+                )
+                AssistChip(
+                    onClick = {},
+                    leadingIcon = {
+                        Icon(
+                            if (lock.effectiveLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                            null, Modifier.size(18.dp),
+                        )
                     },
+                    label = { Text(if (lock.effectiveLocked) "Terkunci" else "Terbuka") },
                 )
             }
-            IconButton(onClick = onRemove) { Icon(Icons.Filled.Delete, "Hapus") }
+
+            if (lock.pending) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (lock.locked) "Mengirim perintah kunci… (menunggu HP anak online)"
+                        else "Mengirim perintah buka… (menunggu HP anak online)",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            } else if (lock.effectiveLocked && lock.reason != null) {
+                Spacer(Modifier.height(4.dp))
+                Text("Alasan: ${lock.reason}", style = MaterialTheme.typography.bodySmall)
+            }
+
+            Spacer(Modifier.height(12.dp))
+            if (lock.locked) {
+                FilledTonalButton(onClick = onUnlock, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.LockOpen, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Buka kunci")
+                }
+            } else {
+                Button(onClick = onLock, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Lock, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Kunci sekarang")
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun LockReasonDialog(
+    deviceName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
+    var reason by remember { mutableStateOf("") }
+    val presets = listOf("Waktunya belajar", "Waktunya tidur", "Waktunya makan", "Waktunya sholat")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Kunci $deviceName?") },
+        text = {
+            Column {
+                Text("Alasan (opsional, tampil di layar HP anak):")
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it.take(80) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                presets.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { p ->
+                            SuggestionChip(onClick = { reason = p }, label = { Text(p) })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(reason) }) { Text("Kunci") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+    )
 }

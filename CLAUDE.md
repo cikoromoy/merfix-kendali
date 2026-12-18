@@ -20,6 +20,7 @@ app/src/main/java/com/merfix/kendali/
   KendaliApp.kt          Application, memegang AppPrefs
   admin/                 DeviceAdminReceiver, helper DevicePolicyManager
   data/                  AppPrefs, model, repository Firestore
+  lock/                  LockController (listener + status kunci) dan LockActivity (kiosk)
   ui/parent/             layar HP orang tua
   ui/child/              layar HP anak
   util/                  QR, format waktu

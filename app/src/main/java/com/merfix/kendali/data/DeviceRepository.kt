@@ -5,6 +5,7 @@ import android.os.Build
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
 import com.merfix.kendali.BuildConfigInfo
 import com.merfix.kendali.admin.DeviceOwnerHelper
 import kotlinx.coroutines.channels.awaitClose
@@ -32,11 +33,30 @@ class DeviceRepository(
                         isDeviceOwner = d.getBoolean("isDeviceOwner") ?: false,
                         appVersion = d.getString("appVersion") ?: "-",
                         lastSeen = d.getTimestamp("lastSeen"),
+                        lock = LockInfo(
+                            locked = d.getBoolean("lock.locked") ?: false,
+                            reason = d.getString("lock.reason"),
+                            commandAt = d.getTimestamp("lock.at", ESTIMATE),
+                            applied = d.getBoolean("lockApplied") ?: false,
+                            appliedAt = d.getTimestamp("lockAppliedAt"),
+                        ),
                     )
                 }.sortedBy { it.name }
                 trySend(list)
             }
         awaitClose { reg.remove() }
+    }
+
+    /** Dipanggil HP orang tua: kirim perintah kunci / buka. */
+    suspend fun setLock(deviceId: String, parentUid: String, locked: Boolean, reason: String?) {
+        db.collection(Col.DEVICES).document(deviceId).update(
+            "lock", mapOf(
+                "locked" to locked,
+                "reason" to reason?.trim()?.takeIf { it.isNotEmpty() },
+                "by" to parentUid,
+                "at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
     }
 
     suspend fun removeDevice(deviceId: String) {

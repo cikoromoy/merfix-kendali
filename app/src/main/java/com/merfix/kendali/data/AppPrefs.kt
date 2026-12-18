@@ -20,8 +20,21 @@ class AppPrefs(context: Context) {
 
     val isChildPaired: Boolean get() = mode == AppMode.CHILD && parentUid != null
 
+    /** Status kunci terakhir dari orang tua. Disimpan supaya tetap berlaku saat offline / restart. */
+    var locked: Boolean
+        get() = sp.getBoolean(KEY_LOCKED, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_LOCKED, value).commit()
+        }
+
+    var lockReason: String?
+        get() = sp.getString(KEY_LOCK_REASON, null)
+        set(value) = sp.edit().putString(KEY_LOCK_REASON, value).apply()
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
+        const val KEY_LOCKED = "locked"
+        const val KEY_LOCK_REASON = "lock_reason"
     }
 }
