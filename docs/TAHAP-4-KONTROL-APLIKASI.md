@@ -44,8 +44,6 @@ devices/{childUid}.pendingApps: Int
 ## Catatan hasil
 - Rules: HP anak hanya boleh membuat dokumen dengan status `allowed`/`pending` dan tidak bisa mengubah status;
   orang tua hanya boleh mengubah `status` (+ `decidedAt`).
-- Celah kecil: aplikasi yang dipasang saat GuardService mati baru dibekukan di sinkron berikutnya (maks 15 menit
-  atau saat service hidup lagi). Dengan Tahap 3 aktif, service hampir selalu hidup.
 - Notifikasi bisa telat ±15 menit (lebih lama saat HP orang tua hemat daya) kalau aplikasi orang tua tertutup;
   aplikasi baru di HP anak tetap terkunci selama menunggu.
 - Ikon aplikasi belum dikirim ke HP orang tua (pakai huruf awal). Firebase Storage butuh paket Blaze, jadi kalau mau, ikon kecil disimpan sebagai base64 di Firestore.

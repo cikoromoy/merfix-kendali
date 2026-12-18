@@ -30,6 +30,17 @@ tidak perlu kartu kredit. Notifikasi permintaan di HP orang tua dibuat oleh apli
 
 Selama menunggu keputusan, aplikasi baru di HP anak tetap terkunci.
 
+## Build otomatis di GitHub Actions
+
+Setiap push ke repo membuat APK debug di tab **Actions** › run terbaru › bagian **Artifacts**.
+
+Supaya APK terhubung ke Firebase Anda, simpan isi `google-services.json` sebagai Secret (sekali saja):
+1. Repo di GitHub › **Settings** › **Secrets and variables** › **Actions** › **New repository secret**.
+2. Name: `GOOGLE_SERVICES_JSON`; Secret: tempel **seluruh isi** file `google-services.json`.
+3. Simpan, lalu jalankan ulang build (tab Actions › Build APK › **Run workflow**).
+
+Tanpa Secret, build tetap jalan tapi APK-nya bernama `...-TANPA-FIREBASE` dan tidak bisa login.
+
 ## Build dan pasang
 
 ```bash
@@ -85,10 +96,6 @@ Di HP anak, buka aplikasi lalu tekan **Izinkan berjalan di latar belakang**. Tam
 - **Samsung**: Setelan › Baterai › Batas penggunaan latar belakang › keluarkan Merfix Kendali dari "Aplikasi tidur".
 
 Lakukan ini **sebelum** menjalankan `dpm set-device-owner`, karena setelahnya menu pengaturan aplikasi ikut terkunci.
-
-### Batasan
-Reset pabrik lewat tombol fisik (recovery mode) tidak bisa diblokir oleh aplikasi. Kalau itu terjadi,
-HP anak akan tampil **Offline** di HP orang tua, dan HP butuh akun Google Anda (FRP) untuk dipakai lagi.
 
 ## Persetujuan install (Tahap 4)
 

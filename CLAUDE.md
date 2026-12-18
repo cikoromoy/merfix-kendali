@@ -5,7 +5,8 @@ Panduan untuk Claude Code saat bekerja di repo ini.
 ## Tentang proyek
 Aplikasi Android **pribadi** (tidak masuk Play Store) untuk mengunci dan memantau HP anak dari HP orang tua.
 Satu APK, dua mode: **Orang tua** dan **Anak**. HP anak dijadikan **Device Owner** lewat ADB.
-Anak usia SMP dan paham teknologi, jadi setiap fitur harus tahan diakali.
+Setiap fitur harus tahan terhadap upaya mematikan atau melewati aplikasi.
+Catatan celah/keterbatasan disimpan di `docs/private/` (tidak di-commit; repo ini publik).
 
 ## Stack
 - Kotlin + Jetpack Compose, minSdk 26, targetSdk/compileSdk 35, package `com.merfix.kendali`
@@ -37,7 +38,8 @@ docs/                    rencana per tahap
 - Setiap perubahan struktur Firestore → perbarui `firestore.rules` dan bagian "Struktur Firestore" di `docs/ROADMAP.md`.
 - Teks UI dalam Bahasa Indonesia.
 - Uji fitur Device Owner dengan build **debug** (testOnly) supaya bisa dicabut: lihat README.
-- Jangan commit `app/google-services.json`.
+- Jangan commit `app/google-services.json` atau isi `docs/private/`.
+- Repo ini **publik**: jangan menulis celah keamanan, cara melewati kunci, atau data pribadi di file yang di-commit.
 - Mode anak tidak boleh bisa diganti dari UI setelah dipasangkan.
 - HP anak harus tetap menjalankan aturan terakhir saat offline (mulai Tahap 5 disimpan di Room).
 - Perintah baru dari orang tua = field baru di `devices/{id}` yang dibaca `CommandListener`;

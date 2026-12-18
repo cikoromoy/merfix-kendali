@@ -41,4 +41,4 @@ HP anak hanya boleh mengubah field status (`lockAppliedAt`, `lastSeen`, dll.).
   HP anak tidak boleh mengubah `lock`, `parentUid`, `pairingCode`.
 - Listener masih hidup selama proses aplikasi hidup. Kalau Android mematikan proses aplikasi di HP anak,
   perintah baru diterima saat aplikasi dibuka lagi. Ini diselesaikan di Tahap 3 (foreground service + boot receiver).
-- Tanpa Device Owner, layar kunci tetap muncul tapi bisa ditinggalkan lewat Home. Dengan Device Owner, kunci penuh.
+- Kunci penuh (mode kiosk) membutuhkan Device Owner.

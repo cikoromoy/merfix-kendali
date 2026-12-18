@@ -3,7 +3,7 @@
 Branch: `tahap-3-anti-akal`
 
 ## Tujuan
-Aplikasi tidak bisa dimatikan, dicopot, atau diakali oleh anak yang paham teknologi.
+Aplikasi tidak bisa dimatikan atau dicopot dari HP anak.
 Setelah tahap ini selesai, aplikasi sudah layak dipakai sehari-hari.
 
 ## Pekerjaan
@@ -43,5 +43,3 @@ Setelah tahap ini selesai, aplikasi sudah layak dipakai sehari-hari.
   Rules: orang tua hanya boleh mengubah `lock` dan `policy`; izin debugging maksimal 2 jam ke depan.
 - Build **debug**: USB debugging sengaja selalu terbuka supaya Device Owner bisa dicabut saat pengembangan.
   Build **release**: USB debugging tertutup kecuali diizinkan dari HP orang tua.
-- Batasan yang tetap ada: reset pabrik lewat tombol fisik (recovery mode) tidak bisa diblokir aplikasi.
-  Setelah reset, HP terkunci FRP akun Google, dan aplikasi hilang; HP orang tua akan melihat HP anak "Offline".
