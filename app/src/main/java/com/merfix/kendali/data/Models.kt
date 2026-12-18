@@ -13,6 +13,9 @@ import com.google.firebase.Timestamp
  *   isDeviceOwner: Boolean, appVersion, lastSeen: Timestamp, pairedAt: Timestamp
  *   lock: { locked: Boolean, reason: String?, by: String, at: Timestamp }   (ditulis orang tua)
  *   lockApplied: Boolean, lockAppliedAt: Timestamp                          (ditulis HP anak)
+ *   policy: { allowDebuggingUntil: Timestamp?, by: String, at: Timestamp }  (ditulis orang tua)
+ *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
+ *               debuggingAllowed, debuggingAllowedUntil: Long?, batteryUnrestricted } (ditulis HP anak)
  */
 data class ChildDevice(
     val id: String,
@@ -23,7 +26,25 @@ data class ChildDevice(
     val appVersion: String,
     val lastSeen: Timestamp?,
     val lock: LockInfo,
-)
+    val security: SecurityInfo,
+    /** Izin USB debugging sementara yang diberikan orang tua (perintah). */
+    val debugAllowedUntil: Timestamp?,
+) {
+    /** Dianggap offline kalau tidak ada kabar lebih dari 30 menit (heartbeat tiap 15 menit). */
+    fun isOnline(now: Long): Boolean =
+        lastSeen != null && now - lastSeen.toDate().time < 30 * 60_000L
+}
+
+data class SecurityInfo(
+    val reported: Boolean,
+    val restrictions: List<String>,
+    val uninstallBlocked: Boolean,
+    val debuggingAllowed: Boolean,
+    val debuggingAllowedUntil: Long?,
+    val batteryUnrestricted: Boolean,
+) {
+    fun has(restriction: String) = restriction in restrictions
+}
 
 data class LockInfo(
     /** Perintah terakhir dari orang tua. */

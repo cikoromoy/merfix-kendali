@@ -31,10 +31,16 @@ class AppPrefs(context: Context) {
         get() = sp.getString(KEY_LOCK_REASON, null)
         set(value) = sp.edit().putString(KEY_LOCK_REASON, value).apply()
 
+    /** Batas waktu izin USB debugging sementara dari orang tua (epoch ms, 0 = tidak ada). */
+    var debugAllowedUntil: Long
+        get() = sp.getLong(KEY_DEBUG_UNTIL, 0L)
+        set(value) = sp.edit().putLong(KEY_DEBUG_UNTIL, value).apply()
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
         const val KEY_LOCKED = "locked"
         const val KEY_LOCK_REASON = "lock_reason"
+        const val KEY_DEBUG_UNTIL = "debug_until"
     }
 }

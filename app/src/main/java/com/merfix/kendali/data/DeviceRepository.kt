@@ -8,6 +8,9 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
 import com.merfix.kendali.BuildConfigInfo
 import com.merfix.kendali.admin.DeviceOwnerHelper
+import com.merfix.kendali.guard.PolicyEnforcer
+import com.google.firebase.Timestamp
+import java.util.Date
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -40,6 +43,16 @@ class DeviceRepository(
                             applied = d.getBoolean("lockApplied") ?: false,
                             appliedAt = d.getTimestamp("lockAppliedAt"),
                         ),
+                        security = SecurityInfo(
+                            reported = d.contains("security"),
+                            restrictions = (d.get("security.restrictions") as? List<*>)
+                                ?.filterIsInstance<String>().orEmpty(),
+                            uninstallBlocked = d.getBoolean("security.uninstallBlocked") ?: false,
+                            debuggingAllowed = d.getBoolean("security.debuggingAllowed") ?: true,
+                            debuggingAllowedUntil = d.getLong("security.debuggingAllowedUntil"),
+                            batteryUnrestricted = d.getBoolean("security.batteryUnrestricted") ?: false,
+                        ),
+                        debugAllowedUntil = d.getTimestamp("policy.allowDebuggingUntil"),
                     )
                 }.sortedBy { it.name }
                 trySend(list)
@@ -59,14 +72,31 @@ class DeviceRepository(
         ).await()
     }
 
+    /**
+     * Dipanggil HP orang tua: izinkan USB debugging di HP anak selama [minutes] menit
+     * (untuk memasang update aplikasi). [minutes] = 0 mencabut izin.
+     */
+    suspend fun setDebugAllowance(deviceId: String, parentUid: String, minutes: Int) {
+        val until = if (minutes > 0) Timestamp(Date(System.currentTimeMillis() + minutes * 60_000L)) else null
+        db.collection(Col.DEVICES).document(deviceId).update(
+            "policy", mapOf(
+                "allowDebuggingUntil" to until,
+                "by" to parentUid,
+                "at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+    }
+
     suspend fun removeDevice(deviceId: String) {
         db.collection(Col.DEVICES).document(deviceId).delete().await()
     }
 
     /** Dipanggil HP anak: perbarui status dan waktu terakhir aktif. */
     suspend fun heartbeat(context: Context, childUid: String) {
+        val security = PolicyEnforcer.lastReport ?: PolicyEnforcer.apply(context, appPrefs(context))
         db.collection(Col.DEVICES).document(childUid).set(
             mapOf(
+                "security" to security.toMap(),
                 "isDeviceOwner" to DeviceOwnerHelper.isDeviceOwner(context),
                 "appVersion" to BuildConfigInfo.versionName(context),
                 "androidVersion" to Build.VERSION.RELEASE,
@@ -77,6 +107,9 @@ class DeviceRepository(
     }
 
     companion object {
+        private fun appPrefs(context: Context) =
+            (context.applicationContext as com.merfix.kendali.KendaliApp).prefs
+
         fun deviceInfo(context: Context): Map<String, Any?> = mapOf(
             "name" to "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
             "model" to Build.MODEL,

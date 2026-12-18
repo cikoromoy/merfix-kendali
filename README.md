@@ -54,6 +54,33 @@ adb shell dpm remove-active-admin com.merfix.kendali/.admin.KendaliAdminReceiver
 Build **release** tidak bisa dicabut dengan cara ini; satu-satunya jalan adalah factory reset
 (yang nanti di Tahap 3 juga diblokir). Uji semuanya dengan build debug dulu.
 
+## Perlindungan (Tahap 3)
+
+Setelah Device Owner aktif, HP anak otomatis:
+- tidak bisa meng-uninstall, force stop, atau menghapus data aplikasi apa pun;
+- tidak bisa reset pabrik dari Setelan, masuk safe mode, atau menambah pengguna;
+- tidak bisa memasang APK dari luar Play Store atau mengubah tanggal/jam;
+- menjalankan layanan penjaga yang hidup terus dan menyala sendiri setelah restart.
+
+**USB debugging**: di build debug selalu terbuka (untuk pengembangan). Di build release tertutup;
+untuk memasang update, buka kartu HP anak › **Keamanan** › **Izinkan update aplikasi 15 menit**, lalu:
+```bash
+adb install -r app-release.apk
+```
+
+### Supaya layanan tidak dimatikan sistem
+Di HP anak, buka aplikasi lalu tekan **Izinkan berjalan di latar belakang**. Tambahan per merek:
+- **Xiaomi / Redmi / POCO**: Setelan › Aplikasi › Merfix Kendali › Mulai otomatis: ON; Penghemat baterai: Tanpa batasan.
+- **Oppo / Realme**: Setelan › Baterai › Merfix Kendali › Izinkan aktivitas latar belakang & Mulai otomatis.
+- **Vivo**: i Manager › Manajemen aplikasi › Mulai otomatis › Merfix Kendali ON; Baterai › Konsumsi daya latar belakang tinggi.
+- **Samsung**: Setelan › Baterai › Batas penggunaan latar belakang › keluarkan Merfix Kendali dari "Aplikasi tidur".
+
+Lakukan ini **sebelum** menjalankan `dpm set-device-owner`, karena setelahnya menu pengaturan aplikasi ikut terkunci.
+
+### Batasan
+Reset pabrik lewat tombol fisik (recovery mode) tidak bisa diblokir oleh aplikasi. Kalau itu terjadi,
+HP anak akan tampil **Offline** di HP orang tua, dan HP butuh akun Google Anda (FRP) untuk dipakai lagi.
+
 ## Alur pairing
 
 1. HP orang tua: login → **Tambah HP anak** → muncul QR + kode 6 digit (berlaku 10 menit).

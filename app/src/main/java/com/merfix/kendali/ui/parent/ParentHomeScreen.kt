@@ -12,7 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import android.os.UserManager
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -157,6 +165,18 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                         onLock = { toLock = d },
                         onUnlock = { sendLock(d, locked = false, reason = null) },
                         onRemove = { toRemove = d },
+                        onDebugAllowance = { minutes ->
+                            scope.launch {
+                                runCatching { deviceRepo.setDebugAllowance(d.id, parentUid, minutes) }
+                                    .onSuccess {
+                                        snackbar.showSnackbar(
+                                            if (minutes > 0) "USB debugging diizinkan $minutes menit."
+                                            else "Izin USB debugging dicabut."
+                                        )
+                                    }
+                                    .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+                            }
+                        },
                     )
                 }
             }
@@ -210,8 +230,11 @@ private fun DeviceCard(
     onLock: () -> Unit,
     onUnlock: () -> Unit,
     onRemove: () -> Unit,
+    onDebugAllowance: (minutes: Int) -> Unit,
 ) {
     val lock = d.lock
+    val online = d.isOnline(now)
+    var showSecurity by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,7 +258,13 @@ private fun DeviceCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(
                     onClick = {},
-                    label = { Text(if (d.isDeviceOwner) "Device Owner aktif" else "Device Owner belum aktif") },
+                    leadingIcon = {
+                        Icon(
+                            if (online) Icons.Filled.Wifi else Icons.Filled.WifiOff,
+                            null, Modifier.size(18.dp),
+                        )
+                    },
+                    label = { Text(if (online) "Online" else "Offline") },
                 )
                 AssistChip(
                     onClick = {},
@@ -279,7 +308,78 @@ private fun DeviceCard(
                     Text("Kunci sekarang")
                 }
             }
+
+            TextButton(onClick = { showSecurity = !showSecurity }) {
+                Icon(if (showSecurity) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
+                Spacer(Modifier.width(4.dp))
+                Text("Keamanan")
+            }
+            if (showSecurity) SecuritySection(d, now, onDebugAllowance)
         }
+    }
+}
+
+@Composable
+private fun SecuritySection(d: ChildDevice, now: Long, onDebugAllowance: (Int) -> Unit) {
+    val sec = d.security
+    Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+        if (!sec.reported) {
+            Text(
+                "Belum ada laporan dari HP anak. Pastikan aplikasi versi terbaru sudah terpasang.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            return@Column
+        }
+        CheckRow("Device Owner", d.isDeviceOwner)
+        CheckRow("Aplikasi tidak bisa di-uninstall", sec.uninstallBlocked)
+        CheckRow("Reset pabrik dari Setelan diblokir", sec.has(UserManager.DISALLOW_FACTORY_RESET))
+        CheckRow("Safe mode diblokir", sec.has(UserManager.DISALLOW_SAFE_BOOT))
+        CheckRow("Force stop / hapus data aplikasi diblokir", sec.has(UserManager.DISALLOW_APPS_CONTROL))
+        CheckRow("Install APK dari luar Play Store diblokir", sec.has(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES))
+        CheckRow("Tambah pengguna baru diblokir", sec.has(UserManager.DISALLOW_ADD_USER))
+        CheckRow("Ubah tanggal & jam diblokir", sec.has(UserManager.DISALLOW_CONFIG_DATE_TIME))
+        CheckRow("Optimasi baterai dikecualikan", sec.batteryUnrestricted)
+
+        val debugUntil = sec.debuggingAllowedUntil
+        val debugLabel = when {
+            !sec.debuggingAllowed -> "USB debugging diblokir"
+            debugUntil != null && debugUntil > now ->
+                "USB debugging diizinkan sampai " +
+                    java.text.SimpleDateFormat("HH:mm", java.util.Locale("id")).format(java.util.Date(debugUntil))
+            else -> "USB debugging masih terbuka (build debug)"
+        }
+        CheckRow(debugLabel, !sec.debuggingAllowed)
+
+        Spacer(Modifier.height(8.dp))
+        val grantActive = d.debugAllowedUntil?.toDate()?.time?.let { it > now } == true
+        if (grantActive) {
+            OutlinedButton(onClick = { onDebugAllowance(0) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Cabut izin update aplikasi")
+            }
+        } else {
+            OutlinedButton(onClick = { onDebugAllowance(15) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Izinkan update aplikasi 15 menit")
+            }
+        }
+        Text(
+            "Membuka USB debugging sementara supaya APK baru bisa dipasang lewat ADB.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun CheckRow(label: String, ok: Boolean) {
+    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (ok) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+            null,
+            Modifier.size(18.dp),
+            tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
 

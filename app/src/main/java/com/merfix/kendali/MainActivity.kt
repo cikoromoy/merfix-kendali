@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.merfix.kendali.data.AppMode
 import com.merfix.kendali.data.AppPrefs
+import com.merfix.kendali.guard.GuardService
 import com.merfix.kendali.lock.LockController
 import com.merfix.kendali.ui.ModeSelectScreen
 import com.merfix.kendali.ui.child.ChildHomeScreen
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // HP anak: kalau status terakhir "terkunci", kembali ke layar kunci (juga saat offline).
         LockController.enforce(this)
+        GuardService.start(this)
     }
 }
 

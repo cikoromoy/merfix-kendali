@@ -20,6 +20,7 @@ app/src/main/java/com/merfix/kendali/
   KendaliApp.kt          Application, memegang AppPrefs
   admin/                 DeviceAdminReceiver, helper DevicePolicyManager
   data/                  AppPrefs, model, repository Firestore
+  guard/                 GuardService (foreground), CommandListener, PolicyEnforcer, BootReceiver
   lock/                  LockController (listener + status kunci) dan LockActivity (kiosk)
   ui/parent/             layar HP orang tua
   ui/child/              layar HP anak
@@ -36,6 +37,9 @@ docs/                    rencana per tahap
 - Jangan commit `app/google-services.json`.
 - Mode anak tidak boleh bisa diganti dari UI setelah dipasangkan.
 - HP anak harus tetap menjalankan aturan terakhir saat offline (mulai Tahap 5 disimpan di Room).
+- Perintah baru dari orang tua = field baru di `devices/{id}` yang dibaca `CommandListener`;
+  tambahkan juga ke `parentSendsCommand()` dan daftar terlarang di `childUpdatesStatus()` pada rules.
+- Jangan pernah memblokir USB debugging di build debug (lihat `PolicyEnforcer`).
 
 ## Perintah
 ```bash

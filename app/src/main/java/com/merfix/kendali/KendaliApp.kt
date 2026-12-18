@@ -1,8 +1,8 @@
 package com.merfix.kendali
 
 import android.app.Application
-import com.google.firebase.auth.FirebaseAuth
 import com.merfix.kendali.data.AppPrefs
+import com.merfix.kendali.guard.GuardService
 import com.merfix.kendali.lock.LockController
 
 class KendaliApp : Application() {
@@ -13,16 +13,12 @@ class KendaliApp : Application() {
         super.onCreate()
         prefs = AppPrefs(this)
         LockController.init(this, prefs)
-
-        // Di HP anak yang sudah dipasangkan: dengarkan perintah dari orang tua selama proses hidup.
-        FirebaseAuth.getInstance().addAuthStateListener { auth ->
-            val uid = auth.currentUser?.uid
-            if (prefs.isChildPaired && uid != null) LockController.startListening(this, uid)
-        }
+        // HP anak: layanan penjaga yang menjalankan listener perintah & kebijakan.
+        GuardService.start(this)
     }
 
     /** Dipanggil tepat setelah pairing berhasil. */
     fun onChildPaired() {
-        FirebaseAuth.getInstance().currentUser?.uid?.let { LockController.startListening(this, it) }
+        GuardService.start(this)
     }
 }

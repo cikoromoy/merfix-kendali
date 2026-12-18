@@ -31,7 +31,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import com.merfix.kendali.KendaliApp
 import com.merfix.kendali.admin.DeviceOwnerHelper
+import com.merfix.kendali.guard.GuardService
+import com.merfix.kendali.guard.PolicyEnforcer
 import com.merfix.kendali.data.DeviceRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,10 +53,15 @@ fun ChildHomeScreen(childUid: String?) {
     var refresh by remember { mutableIntStateOf(0) }
     var isOwner by remember { mutableStateOf(DeviceOwnerHelper.isDeviceOwner(context)) }
     var syncError by remember { mutableStateOf<String?>(null) }
+    var batteryOk by remember { mutableStateOf(PolicyEnforcer.isBatteryUnrestricted(context)) }
+    val prefs = remember { (context.applicationContext as KendaliApp).prefs }
 
     // Setiap layar dibuka: cek status Device Owner dan laporkan ke Firestore.
     LifecycleResumeEffect(childUid, refresh) {
         isOwner = DeviceOwnerHelper.isDeviceOwner(context)
+        batteryOk = PolicyEnforcer.isBatteryUnrestricted(context)
+        PolicyEnforcer.apply(context, prefs)
+        GuardService.start(context)
         if (childUid != null) {
             heartbeatScope.launch {
                 syncError = runCatching { repo.heartbeat(context, childUid) }
@@ -86,6 +97,35 @@ fun ChildHomeScreen(childUid: String?) {
                 body = if (isOwner) "Aplikasi ini terlindungi dan siap menerima perintah."
                 else "Aktifkan dari komputer lewat ADB (lihat langkah di bawah).",
             )
+
+            Spacer(Modifier.height(12.dp))
+            StatusCard(
+                ok = batteryOk,
+                title = if (batteryOk) "Berjalan di latar belakang" else "Masih dibatasi optimasi baterai",
+                body = if (batteryOk) "Perintah dari orang tua diterima walau aplikasi tidak dibuka."
+                else "Tekan tombol di bawah lalu pilih \"Izinkan\" / \"Tidak dibatasi\".",
+            )
+            if (!batteryOk) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Izinkan berjalan di latar belakang") }
+                Text(
+                    "Di HP Xiaomi/Oppo/Vivo, aktifkan juga \"Mulai otomatis\" (Autostart) untuk Merfix Kendali.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (!isOwner) {
                 Spacer(Modifier.height(20.dp))
