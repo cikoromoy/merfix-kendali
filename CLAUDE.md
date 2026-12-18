@@ -18,14 +18,17 @@ Anak usia SMP dan paham teknologi, jadi setiap fitur harus tahan diakali.
 app/src/main/java/com/merfix/kendali/
   MainActivity.kt        root + pemilihan layar
   KendaliApp.kt          Application, memegang AppPrefs
+  apps/                  AppGuard (sinkron, suspend, uninstall), AppInventory
   admin/                 DeviceAdminReceiver, helper DevicePolicyManager
   data/                  AppPrefs, model, repository Firestore
   guard/                 GuardService (foreground), CommandListener, PolicyEnforcer, BootReceiver
   lock/                  LockController (listener + status kunci) dan LockActivity (kiosk)
+  messaging/             FCM di HP orang tua + tombol aksi notifikasi
   ui/parent/             layar HP orang tua
   ui/child/              layar HP anak
   util/                  QR, format waktu
 firestore.rules          aturan keamanan (deploy: firebase deploy --only firestore:rules)
+functions/               Cloud Functions (TypeScript, Node 22); cek: cd functions && npx tsc --noEmit
 docs/                    rencana per tahap
 ```
 

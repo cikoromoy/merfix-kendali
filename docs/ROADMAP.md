@@ -20,7 +20,7 @@ Rincian tiap tahap: [1](TAHAP-1-FONDASI.md) · [2](TAHAP-2-KUNCI-HP.md) · [3](T
    - Aturan keamanan Firestore
 2. **Kunci HP** ✅ (branch `tahap-2-kunci-hp`) — perintah kunci/buka realtime (Firestore listener), mode kiosk (`setLockTaskPackages` + `startLockTask`), layar kunci di HP anak
 3. **Anti-akal-akalan** ✅ (branch `tahap-3-anti-akal`) — restriction (factory reset, safe mode, add user, debugging, unknown sources), foreground service, BOOT_COMPLETED, abaikan optimasi baterai
-4. **Kontrol aplikasi** — blokir/buka aplikasi (`setPackagesSuspended`), persetujuan install (ACTION_PACKAGE_ADDED → bekukan → Izinkan/Tolak → uninstall otomatis), Cloud Function FCM ke HP orang tua
+4. **Kontrol aplikasi** ✅ (branch `tahap-4-kontrol-aplikasi`) — blokir/buka aplikasi (`setPackagesSuspended`), persetujuan install (ACTION_PACKAGE_ADDED → bekukan → Izinkan/Tolak → uninstall otomatis), Cloud Function FCM ke HP orang tua
 5. **Jadwal & batas waktu** — jadwal kunci, batas waktu layar harian, tombol "Minta izin/tambah waktu", aturan offline (Room)
 6. **Pemantauan** — laporan pemakaian aplikasi, lokasi, baterai, notifikasi HP lama offline
 
@@ -35,4 +35,14 @@ devices/{childUid} parentUid, pairingCode, name, model, androidVersion,
                    security { deviceOwner, restrictions[], uninstallBlocked,
                               debuggingAllowed, debuggingAllowedUntil,
                               batteryUnrestricted }        ← ditulis HP anak
+                   pendingApps                          ← ditulis HP anak
+devices/{childUid}/apps/{pkg}
+                   label, versionName, installedAt, isSystem, isStore, protected,
+                   requestedAt                          ← ditulis HP anak
+                   status (allowed|blocked|pending|rejected), decidedAt
+                                                        ← pending dibuat HP anak, sisanya orang tua
+users/{parentUid}  fcmTokens[]
 ```
+
+## Cloud Functions (`functions/`, region asia-southeast2)
+- `onAppInstallRequest` — apps/{pkg} dibuat dengan status pending → FCM ke HP orang tua

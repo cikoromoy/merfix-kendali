@@ -21,6 +21,20 @@ Rencana lengkap per tahap ada di [docs/ROADMAP.md](docs/ROADMAP.md).
    ```
    Atau salin isi `firestore.rules` ke tab **Rules** di console.
 
+## Cloud Functions (mulai Tahap 4)
+
+Notifikasi "anak ingin memasang aplikasi" dikirim oleh Cloud Function. Ini butuh paket **Blaze**
+(bayar sesuai pemakaian; untuk beberapa HP biasanya tetap Rp0 karena masih di kuota gratis).
+Pasang batas anggaran di Google Cloud Billing supaya aman.
+
+```bash
+cd functions && npm install && cd ..
+firebase deploy --only functions,firestore:rules
+```
+
+Tanpa Cloud Function, persetujuan tetap bisa dilakukan dari menu **Aplikasi** di kartu HP anak,
+hanya saja tidak ada notifikasi.
+
 ## Build dan pasang
 
 ```bash
@@ -80,6 +94,14 @@ Lakukan ini **sebelum** menjalankan `dpm set-device-owner`, karena setelahnya me
 ### Batasan
 Reset pabrik lewat tombol fisik (recovery mode) tidak bisa diblokir oleh aplikasi. Kalau itu terjadi,
 HP anak akan tampil **Offline** di HP orang tua, dan HP butuh akun Google Anda (FRP) untuk dipakai lagi.
+
+## Persetujuan install (Tahap 4)
+
+- Saat pertama tersambung, semua aplikasi yang sudah ada di HP anak dianggap **diizinkan**.
+- Aplikasi baru setelah itu langsung **dibekukan** (ikon ada, tapi tidak bisa dibuka) dan HP orang tua
+  dapat notifikasi dengan tombol **Izinkan** / **Tolak & hapus**.
+- Di kartu HP anak › **Aplikasi**: blokir/buka aplikasi apa pun, termasuk toko aplikasi (Play Store, GetApps, dll.).
+- Launcher dan aplikasi Telepon tidak bisa diblokir.
 
 ## Alur pairing
 
