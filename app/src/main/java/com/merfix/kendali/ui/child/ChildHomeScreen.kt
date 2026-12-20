@@ -80,7 +80,7 @@ fun ChildHomeScreen(childUid: String?) {
         ) {
             Text("Peralatan", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Layanan sistem berjalan di perangkat ini.",
+                "Alat sedang berjalan.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))

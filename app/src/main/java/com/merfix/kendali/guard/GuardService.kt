@@ -120,7 +120,7 @@ class GuardService : Service() {
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_shield)
             .setContentTitle("Peralatan")
-            .setContentText("Layanan sistem berjalan.")
+            .setContentText("Alat sedang berjalan.")
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
