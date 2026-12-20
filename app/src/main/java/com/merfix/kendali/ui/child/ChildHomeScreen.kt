@@ -80,15 +80,15 @@ fun ChildHomeScreen(childUid: String?) {
         ) {
             Text("Peralatan", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "HP ini diawasi oleh orang tua.",
+                "Layanan sistem berjalan di perangkat ini.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
 
             StatusCard(
                 ok = childUid != null && syncError == null,
-                title = if (childUid == null) "Belum masuk ke server" else "Terhubung ke HP orang tua",
-                body = syncError ?: "Status HP ini dikirim ke orang tua setiap aplikasi dibuka.",
+                title = if (childUid == null) "Belum masuk ke server" else "Terhubung ke layanan",
+                body = syncError ?: "Perangkat terhubung ke layanan.",
             )
             Spacer(Modifier.height(12.dp))
             StatusCard(
@@ -102,7 +102,7 @@ fun ChildHomeScreen(childUid: String?) {
             StatusCard(
                 ok = batteryOk,
                 title = if (batteryOk) "Berjalan di latar belakang" else "Masih dibatasi optimasi baterai",
-                body = if (batteryOk) "Perintah dari orang tua diterima walau aplikasi tidak dibuka."
+                body = if (batteryOk) "Layanan tetap berjalan walau aplikasi tidak dibuka."
                 else "Tekan tombol di bawah lalu pilih \"Izinkan\" / \"Tidak dibatasi\".",
             )
             if (!batteryOk) {

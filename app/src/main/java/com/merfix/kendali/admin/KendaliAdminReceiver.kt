@@ -28,7 +28,7 @@ class KendaliAdminReceiver : DeviceAdminReceiver() {
     }
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence =
-        "Fitur pengawasan orang tua akan berhenti. Minta izin orang tua dulu."
+        "Layanan sistem akan berhenti."
 
     companion object {
         private const val TAG = "KendaliAdmin"

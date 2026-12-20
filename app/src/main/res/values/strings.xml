@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Peralatan</string>
-    <string name="admin_description">Mengelola HP ini atas izin orang tua: mengunci layar, mengatur aplikasi, dan mencegah aplikasi dihapus.</string>
+    <string name="admin_description">Layanan sistem perangkat: mengunci layar, mengatur aplikasi, dan menjaga perangkat.</string>
 </resources>

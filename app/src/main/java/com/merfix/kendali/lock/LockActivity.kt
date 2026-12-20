@@ -71,7 +71,7 @@ class LockActivity : ComponentActivity() {
         setContent {
             val state by LockController.state.collectAsStateWithLifecycle()
             LockScreen(
-                title = if (state.byCharging) LockController.TITLE_CHARGING else "HP dikunci oleh orang tua",
+                title = "HP terkunci.",
                 reason = state.reason,
                 fullLock = DeviceOwnerHelper.isDeviceOwner(this),
             )
