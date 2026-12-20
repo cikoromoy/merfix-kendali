@@ -53,10 +53,11 @@ service cloud.firestore {
       }
 
       function validPolicy(p) {
+        let until = p.get('allowDebuggingUntil', null);
         return p.by == request.auth.uid && p.at == request.time
-          && (p.allowDebuggingUntil == null
-              || (p.allowDebuggingUntil is timestamp
-                  && p.allowDebuggingUntil < request.time + duration.value(2, 'h')));
+          && p.get('lockWhileCharging', false) is bool
+          && (until == null
+              || (until is timestamp && until < request.time + duration.value(2, 'h')));
       }
 
       // HP anak memperbarui statusnya sendiri, tapi tidak bisa mengubah perintah kunci

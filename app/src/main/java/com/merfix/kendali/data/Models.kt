@@ -13,7 +13,9 @@ import com.google.firebase.Timestamp
  *   isDeviceOwner: Boolean, appVersion, lastSeen: Timestamp, pairedAt: Timestamp
  *   lock: { locked: Boolean, reason: String?, by: String, at: Timestamp }   (ditulis orang tua)
  *   lockApplied: Boolean, lockAppliedAt: Timestamp                          (ditulis HP anak)
- *   policy: { allowDebuggingUntil: Timestamp?, by: String, at: Timestamp }  (ditulis orang tua)
+ *   policy: { allowDebuggingUntil: Timestamp?, lockWhileCharging: Boolean,
+ *             by: String, at: Timestamp }                                  (ditulis orang tua)
+ *   charging: Boolean                                                      (ditulis HP anak)
  *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
  *               debuggingAllowed, debuggingAllowedUntil: Long?, batteryUnrestricted } (ditulis HP anak)
  *   pendingApps: Int                                                       (ditulis HP anak)
@@ -36,7 +38,12 @@ data class ChildDevice(
     /** Izin USB debugging sementara yang diberikan orang tua (perintah). */
     val debugAllowedUntil: Timestamp?,
     val pendingApps: Int,
+    val lockWhileCharging: Boolean,
+    val charging: Boolean,
 ) {
+    /** HP anak sedang terkunci karena di-charge (dan tidak sedang dikunci manual). */
+    val lockedByCharging: Boolean get() = lockWhileCharging && charging && !lock.effectiveLocked
+
     /** Dianggap offline kalau tidak ada kabar lebih dari 30 menit (heartbeat tiap 15 menit). */
     fun isOnline(now: Long): Boolean =
         lastSeen != null && now - lastSeen.toDate().time < 30 * 60_000L

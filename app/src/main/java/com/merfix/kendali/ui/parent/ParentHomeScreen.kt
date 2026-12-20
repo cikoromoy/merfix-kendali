@@ -27,7 +27,9 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Switch
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.OutlinedButton
@@ -202,6 +204,12 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                         onUnlock = { sendLock(d, locked = false, reason = null) },
                         onRemove = { toRemove = d },
                         onApps = { appsFor = d.id },
+                        onLockWhileCharging = { enabled ->
+                            scope.launch {
+                                runCatching { deviceRepo.setLockWhileCharging(d.id, parentUid, enabled) }
+                                    .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+                            }
+                        },
                         onDebugAllowance = { minutes ->
                             scope.launch {
                                 runCatching { deviceRepo.setDebugAllowance(d.id, parentUid, minutes) }
@@ -269,6 +277,7 @@ private fun DeviceCard(
     onRemove: () -> Unit,
     onApps: () -> Unit,
     onDebugAllowance: (minutes: Int) -> Unit,
+    onLockWhileCharging: (Boolean) -> Unit,
 ) {
     val lock = d.lock
     val online = d.isOnline(now)
@@ -308,11 +317,19 @@ private fun DeviceCard(
                     onClick = {},
                     leadingIcon = {
                         Icon(
-                            if (lock.effectiveLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                            if (lock.effectiveLocked || d.lockedByCharging) Icons.Filled.Lock else Icons.Filled.LockOpen,
                             null, Modifier.size(18.dp),
                         )
                     },
-                    label = { Text(if (lock.effectiveLocked) "Terkunci" else "Terbuka") },
+                    label = {
+                        Text(
+                            when {
+                                lock.effectiveLocked -> "Terkunci"
+                                d.lockedByCharging -> "Terkunci (di-charge)"
+                                else -> "Terbuka"
+                            }
+                        )
+                    },
                 )
             }
 
@@ -345,6 +362,21 @@ private fun DeviceCard(
                     Spacer(Modifier.width(8.dp))
                     Text("Kunci sekarang")
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.BatteryChargingFull, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Kunci saat di-charge", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (d.charging) "HP anak sedang di-charge" else "Terbuka lagi otomatis saat charger dicabut",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = d.lockWhileCharging, onCheckedChange = onLockWhileCharging)
             }
 
             Spacer(Modifier.height(8.dp))

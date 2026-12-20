@@ -54,6 +54,8 @@ class DeviceRepository(
                         ),
                         debugAllowedUntil = d.getTimestamp("policy.allowDebuggingUntil"),
                         pendingApps = d.getLong("pendingApps")?.toInt() ?: 0,
+                        lockWhileCharging = d.getBoolean("policy.lockWhileCharging") ?: false,
+                        charging = d.getBoolean("charging") ?: false,
                     )
                 }.sortedBy { it.name }
                 trySend(list)
@@ -80,10 +82,21 @@ class DeviceRepository(
     suspend fun setDebugAllowance(deviceId: String, parentUid: String, minutes: Int) {
         val until = if (minutes > 0) Timestamp(Date(System.currentTimeMillis() + minutes * 60_000L)) else null
         db.collection(Col.DEVICES).document(deviceId).update(
-            "policy", mapOf(
-                "allowDebuggingUntil" to until,
-                "by" to parentUid,
-                "at" to FieldValue.serverTimestamp(),
+            mapOf(
+                "policy.allowDebuggingUntil" to until,
+                "policy.by" to parentUid,
+                "policy.at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+    }
+
+    /** Dipanggil HP orang tua: kunci otomatis HP anak selama di-charge. */
+    suspend fun setLockWhileCharging(deviceId: String, parentUid: String, enabled: Boolean) {
+        db.collection(Col.DEVICES).document(deviceId).update(
+            mapOf(
+                "policy.lockWhileCharging" to enabled,
+                "policy.by" to parentUid,
+                "policy.at" to FieldValue.serverTimestamp(),
             )
         ).await()
     }
@@ -98,6 +111,7 @@ class DeviceRepository(
         db.collection(Col.DEVICES).document(childUid).set(
             mapOf(
                 "security" to security.toMap(),
+                "charging" to com.merfix.kendali.lock.ChargingMonitor.isCharging(context),
                 "isDeviceOwner" to DeviceOwnerHelper.isDeviceOwner(context),
                 "appVersion" to BuildConfigInfo.versionName(context),
                 "androidVersion" to Build.VERSION.RELEASE,

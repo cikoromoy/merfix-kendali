@@ -18,23 +18,27 @@ import kotlinx.coroutines.flow.asStateFlow
 data class LockState(val locked: Boolean, val reason: String?)
 
 /**
- * Pusat logika kunci di HP anak.
- * - Menerima perubahan field `lock` di devices/{childUid} dari CommandListener.
- * - Menyimpan status terakhir ke AppPrefs, jadi tetap terkunci saat offline / restart.
- * - Membuka [LockActivity] saat terkunci; LockActivity menutup diri saat dibuka.
- * - Mengirim konfirmasi `lockAppliedAt` ke Firestore setelah perintah dijalankan.
+ * Pusat logika kunci di HP anak. HP terkunci kalau salah satu berlaku:
+ * - kunci manual dari orang tua (field `lock` di devices/{childUid}), atau
+ * - "Kunci saat di-charge" aktif (`policy.lockWhileCharging`) dan HP sedang di-charge.
+ *
+ * Status terakhir disimpan di AppPrefs, jadi tetap berlaku saat offline / restart.
+ * [LockActivity] dibuka saat terkunci dan menutup diri saat terbuka.
  */
 object LockController {
     private const val TAG = "LockController"
+    const val REASON_CHARGING = "HP sedang di-charge. Cabut charger untuk memakai HP."
 
     private lateinit var prefs: AppPrefs
     private val _state = MutableStateFlow(LockState(false, null))
     val state: StateFlow<LockState> = _state.asStateFlow()
 
+    @Volatile private var charging = false
 
     fun init(context: Context, prefs: AppPrefs) {
         this.prefs = prefs
-        _state.value = LockState(prefs.locked, prefs.lockReason)
+        charging = ChargingMonitor.isCharging(context)
+        recompute(context, startActivity = false)
         allowLockTask(context)
     }
 
@@ -44,9 +48,13 @@ object LockController {
         val locked = lock?.get("locked") as? Boolean ?: false
         val reason = (lock?.get("reason") as? String)?.takeIf { it.isNotBlank() }
         val commandAt = lock?.get("at") as? Timestamp
-        apply(context, LockState(locked, reason))
 
-        // Konfirmasi ke orang tua, sekali per perintah.
+        prefs.locked = locked
+        prefs.lockReason = reason
+        prefs.lockWhileCharging = snap.getBoolean("policy.lockWhileCharging") ?: false
+        recompute(context)
+
+        // Konfirmasi ke orang tua, sekali per perintah kunci manual.
         val appliedAt = snap.getTimestamp("lockAppliedAt")
         if (commandAt != null && (appliedAt == null || appliedAt < commandAt)) {
             ref.update(
@@ -59,14 +67,27 @@ object LockController {
         }
     }
 
-    private fun apply(context: Context, newState: LockState) {
-        prefs.locked = newState.locked
-        prefs.lockReason = newState.reason
-        _state.value = newState
-        if (newState.locked) LockActivity.start(context)
+    /** Dipanggil [ChargingMonitor] saat charger dicolok / dicabut. */
+    fun onChargingChanged(context: Context, isCharging: Boolean) {
+        if (charging == isCharging) return
+        charging = isCharging
+        recompute(context)
     }
 
-    /** Dipanggil saat aplikasi dibuka / kembali ke depan: kalau status terakhir terkunci, kunci lagi. */
+    private fun recompute(context: Context, startActivity: Boolean = true) {
+        if (!::prefs.isInitialized) return
+        val manual = prefs.locked
+        val byCharging = prefs.lockWhileCharging && charging && prefs.isChildPaired
+        val newState = when {
+            manual -> LockState(true, prefs.lockReason)
+            byCharging -> LockState(true, REASON_CHARGING)
+            else -> LockState(false, null)
+        }
+        _state.value = newState
+        if (newState.locked && startActivity) LockActivity.start(context)
+    }
+
+    /** Dipanggil saat aplikasi dibuka / kembali ke depan: kalau seharusnya terkunci, kunci lagi. */
     fun enforce(context: Context) {
         if (::prefs.isInitialized && prefs.isChildPaired && _state.value.locked) {
             LockActivity.start(context)

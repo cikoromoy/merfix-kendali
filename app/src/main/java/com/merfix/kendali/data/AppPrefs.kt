@@ -41,6 +41,13 @@ class AppPrefs(context: Context) {
         get() = sp.getBoolean(KEY_APPS_BASELINE, false)
         set(value) = sp.edit().putBoolean(KEY_APPS_BASELINE, value).apply()
 
+    /** Perintah orang tua: kunci otomatis selama HP di-charge. */
+    var lockWhileCharging: Boolean
+        get() = sp.getBoolean(KEY_LOCK_CHARGING, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_LOCK_CHARGING, value).commit()
+        }
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -48,5 +55,6 @@ class AppPrefs(context: Context) {
         const val KEY_LOCK_REASON = "lock_reason"
         const val KEY_DEBUG_UNTIL = "debug_until"
         const val KEY_APPS_BASELINE = "apps_baseline"
+        const val KEY_LOCK_CHARGING = "lock_charging"
     }
 }

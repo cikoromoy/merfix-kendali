@@ -18,6 +18,7 @@ import com.merfix.kendali.KendaliApp
 import com.merfix.kendali.MainActivity
 import com.merfix.kendali.R
 import com.merfix.kendali.apps.AppGuard
+import com.merfix.kendali.lock.ChargingMonitor
 import com.merfix.kendali.data.DeviceRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,7 @@ class GuardService : Service() {
         }
         ensureListener()
         AppGuard.registerPackageReceiver(this, prefs) { FirebaseAuth.getInstance().currentUser?.uid }
+        ChargingMonitor.register(this)
         if (loop?.isActive != true) loop = scope.launch { runLoop() }
         return START_STICKY
     }
