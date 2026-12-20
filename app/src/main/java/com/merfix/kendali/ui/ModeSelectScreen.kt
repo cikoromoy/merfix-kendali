@@ -34,7 +34,7 @@ fun ModeSelectScreen(onParent: () -> Unit, onChild: () -> Unit) {
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Merfix Kendali", style = MaterialTheme.typography.headlineMedium)
+            Text("Peralatan", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(
                 "HP ini akan dipakai sebagai apa?",

@@ -36,7 +36,7 @@ docs/                    rencana per tahap
 ## Aturan kerja
 - Kerjakan per tahap sesuai `docs/TAHAP-N-*.md`; satu branch per tahap (`tahap-N-...`).
 - Setiap perubahan struktur Firestore → perbarui `firestore.rules` dan bagian "Struktur Firestore" di `docs/ROADMAP.md`.
-- Teks UI dalam Bahasa Indonesia.
+- Teks UI dalam Bahasa Indonesia. Nama aplikasi yang tampil di HP: **Peralatan** (package tetap `com.merfix.kendali`).
 - Uji fitur Device Owner dengan build **debug** (testOnly) supaya bisa dicabut: lihat README.
 - Jangan commit `app/google-services.json` atau isi `docs/private/`.
 - Repo ini **publik**: jangan menulis celah keamanan, cara melewati kunci, atau data pribadi di file yang di-commit.

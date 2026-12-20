@@ -1,5 +1,7 @@
 # Merfix Kendali
 
+Nama yang tampil di HP: **Peralatan**.
+
 Aplikasi Android pribadi untuk mengunci dan memantau HP anak dari HP orang tua.
 Satu APK dipasang di kedua HP; saat pertama dibuka pilih mode **HP Orang Tua** atau **HP Anak**.
 

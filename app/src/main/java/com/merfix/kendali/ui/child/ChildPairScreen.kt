@@ -70,7 +70,7 @@ fun ChildPairScreen(onBack: () -> Unit, onPaired: (parentUid: String) -> Unit) {
         val parsed = QrCode.parse(result.contents)
         when {
             result.contents == null -> Unit // dibatalkan
-            parsed == null -> error = "QR ini bukan kode Merfix Kendali."
+            parsed == null -> error = "QR ini bukan kode Peralatan."
             else -> { code = parsed; submit(parsed) }
         }
     }

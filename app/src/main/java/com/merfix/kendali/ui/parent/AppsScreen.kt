@@ -144,7 +144,7 @@ fun AppsScreen(device: ChildDevice, onBack: () -> Unit) {
             if (shown.isEmpty()) {
                 item {
                     Text(
-                        if (all.isEmpty()) "Belum ada data aplikasi. Pastikan HP anak online dan Merfix Kendali versi terbaru terpasang."
+                        if (all.isEmpty()) "Belum ada data aplikasi. Pastikan HP anak online dan Peralatan versi terbaru terpasang."
                         else "Tidak ada aplikasi di filter ini.",
                         modifier = Modifier.padding(top = 24.dp),
                     )

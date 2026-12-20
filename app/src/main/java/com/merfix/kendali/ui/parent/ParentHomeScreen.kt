@@ -151,7 +151,7 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Merfix Kendali")
+                        Text("Peralatan")
                         Text(email, style = MaterialTheme.typography.bodySmall)
                     }
                 },

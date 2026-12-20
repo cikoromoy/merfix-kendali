@@ -119,7 +119,7 @@ class GuardService : Service() {
         )
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_shield)
-            .setContentTitle("Merfix Kendali aktif")
+            .setContentTitle("Peralatan aktif")
             .setContentText("HP ini diawasi orang tua.")
             .setOngoing(true)
             .setSilent(true)

@@ -78,7 +78,7 @@ fun ChildHomeScreen(childUid: String?) {
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
         ) {
-            Text("Merfix Kendali", style = MaterialTheme.typography.headlineSmall)
+            Text("Peralatan", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "HP ini diawasi oleh orang tua.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -121,7 +121,7 @@ fun ChildHomeScreen(childUid: String?) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Izinkan berjalan di latar belakang") }
                 Text(
-                    "Di HP Xiaomi/Oppo/Vivo, aktifkan juga \"Mulai otomatis\" (Autostart) untuk Merfix Kendali.",
+                    "Di HP Xiaomi/Oppo/Vivo, aktifkan juga \"Mulai otomatis\" (Autostart) untuk Peralatan.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
