@@ -18,6 +18,15 @@ android {
         // Di CI: versionCode = nomor build, supaya setiap APK baru bisa dipasang sebagai update.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.4.0-lokal"
+
+        // Alamat update tanpa kabel = halaman Releases repo yang mem-build APK ini.
+        // Di GitHub Actions otomatis memakai repo itu sendiri (GITHUB_REPOSITORY), jadi fork
+        // tidak akan mengunduh update dari repo orang lain.
+        val repo = System.getenv("GITHUB_REPOSITORY") ?: "cikoromoy/merfix-kendali"
+        buildConfigField(
+            "String", "UPDATE_URL",
+            "\"https://github.com/$repo/releases/latest/download/merfix-kendali.apk\"",
+        )
     }
 
     // Kunci tanda tangan release ada di folder signing/ (keputusan pemilik: disimpan di repo).

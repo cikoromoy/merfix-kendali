@@ -41,8 +41,8 @@ import java.net.URL
  */
 object SelfUpdater {
     private const val TAG = "SelfUpdater"
-    const val APK_URL =
-        "https://github.com/cikoromoy/merfix-kendali/releases/latest/download/merfix-kendali.apk"
+    /** Halaman Releases repo yang mem-build APK ini (lihat app/build.gradle.kts). */
+    val APK_URL: String = com.merfix.kendali.BuildConfig.UPDATE_URL
     private const val WORK_NAME = "self-update"
 
     /** Dipanggil CommandListener setiap dokumen perangkat berubah. */

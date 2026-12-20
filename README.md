@@ -7,6 +7,37 @@ Satu APK dipasang di kedua HP; saat pertama dibuka pilih mode **HP Orang Tua** a
 
 Rencana lengkap per tahap ada di [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Memakai aplikasi ini untuk keluarga Anda sendiri
+
+Repo ini boleh disalin. Salinan Anda akan memakai **Firebase, kunci tanda tangan, dan halaman Releases
+milik Anda sendiri**, jadi sama sekali tidak terhubung ke pemilik repo asli. Ringkasnya:
+
+1. **Fork** repo ini ke akun GitHub Anda (tombol *Fork*). Repo publik mendapat GitHub Actions gratis.
+2. **Buat proyek Firebase sendiri** (paket Spark gratis) — ikuti "Setup Firebase" di bawah:
+   daftarkan aplikasi Android `com.merfix.kendali`, aktifkan login **Email/Password** + **Anonymous**,
+   buat **Firestore** (production).
+3. **Simpan `google-services.json` Anda** sebagai Secret `GOOGLE_SERVICES_JSON`
+   (repo Anda › Settings › Secrets and variables › Actions › New repository secret).
+4. **Ganti kunci tanda tangan dengan milik Anda** (sebelum APK pertama dipasang di HP anak):
+   ```bash
+   keytool -genkeypair -keystore signing/release.jks -storetype PKCS12 -alias kendali \
+     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kendali, C=ID"
+   ```
+   Lalu tulis kata sandinya di `signing/keystore.properties` (`storePassword=...` dan `keyAlias=kendali`).
+   Simpan cadangan file `.jks`; kalau hilang, HP anak tidak bisa menerima update lagi.
+5. **Build**: push ke `main` (atau tab Actions › Release APK › *Run workflow*). APK Anda ada di
+   `https://github.com/<akun-anda>/<nama-repo>/releases/latest/download/merfix-kendali.apk`.
+   Fitur update tanpa kabel otomatis mengambil dari Releases repo Anda.
+6. **Pasang di HP orang tua**, pilih **HP Orang Tua**, buat akun.
+7. **Ambil UID akun Anda**: Firebase › Authentication › Users › salin **User UID** di baris email Anda.
+8. **Pasang aturan Firestore**: salin isi `firestore.rules`, **ganti `GANTI_DENGAN_UID_ORANG_TUA`
+   dengan UID Anda**, tempel di Firestore › Rules, lalu **Publish**.
+   Dua orang tua (misalnya ayah & ibu): `['UID_ayah', 'UID_ibu']`.
+9. **Siapkan HP anak**: ikuti "Panduan di PC (Windows)" di bawah, lalu pairing dengan **Tambah HP anak**.
+
+Hanya UID yang tercantum di aturan Firestore yang bisa membuat kode pairing dan mengendalikan HP anak.
+Orang lain yang memasang APK Anda tidak bisa memakai Firebase Anda.
+
 ## Setup Firebase (sekali saja)
 
 1. Buat proyek di [console.firebase.google.com](https://console.firebase.google.com).
