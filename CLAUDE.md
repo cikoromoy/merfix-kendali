@@ -51,7 +51,8 @@ docs/                    rencana per tahap
 - Setiap HP anak punya `policy.mode` (`full` | `light`). Fitur baru yang membatasi HP anak harus
   dilepas di Mode Ringan kecuali yang melindungi aplikasi ini sendiri (safe mode, uninstall).
 - Setiap perubahan `firestore.rules` harus dipublish ulang oleh pemilik (copy-paste di console) —
-  beri tahu pemilik dan sertakan versi lengkapnya.
+  beri tahu pemilik dan sertakan versi lengkapnya, dengan `GANTI_DENGAN_UID_ORANG_TUA` sudah diganti
+  UID akun orang tua (UID tidak ditulis di repo; tanyakan ke pemilik kalau belum diketahui).
 - Commit yang hanya mengubah dokumentasi: tambahkan `[skip ci]` di pesan commit supaya tidak memicu rilis.
 - Jangan menambah fitur yang butuh paket Blaze (Cloud Functions, dll.): pemilik tidak mau risiko tagihan.
 

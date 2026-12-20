@@ -22,6 +22,9 @@ Rencana lengkap per tahap ada di [docs/ROADMAP.md](docs/ROADMAP.md).
    firebase deploy --only firestore:rules
    ```
    Atau salin isi `firestore.rules` ke tab **Rules** di console.
+7. **Kunci ke akun orang tua**: setelah membuat akun orang tua di aplikasi, salin **User UID**-nya dari
+   Authentication › Users, lalu ganti `GANTI_DENGAN_UID_ORANG_TUA` di `firestore.rules` sebelum publish.
+   Dengan begitu orang lain yang memasang APK tidak bisa memakai Firebase Anda.
 
 ## Paket Firebase: cukup Spark (gratis)
 

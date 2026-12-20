@@ -1,11 +1,18 @@
 rules_version = '2';
 
-// Aturan keamanan Merfix Kendali (sampai Tahap 4 + kunci saat charge + izin kelola aplikasi + update jarak jauh + mode ringan).
+// Aturan keamanan Merfix Kendali.
 // HP orang tua: login email/kata sandi. HP anak: login anonim.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+
+    // Hanya akun orang tua yang terdaftar di sini yang boleh memasangkan & mengendalikan HP anak.
+    // Ganti penanda di bawah dengan User UID akun orang tua (Firebase › Authentication › Users)
+    // sebelum mem-publish. Lebih dari satu orang tua: ['UID_1', 'UID_2'].
+    function isOwner() {
+      return signedIn() && request.auth.uid in ['GANTI_DENGAN_UID_ORANG_TUA'];
+    }
     function pairing(code) {
       return getAfter(/databases/$(database)/documents/pairings/$(code)).data;
     }
@@ -13,7 +20,7 @@ service cloud.firestore {
     // Kode pairing 6 digit, dibuat HP orang tua, diklaim sekali oleh HP anak.
     match /pairings/{code} {
       allow get: if signedIn();
-      allow create: if signedIn()
+      allow create: if isOwner()
         && request.resource.data.parentUid == request.auth.uid
         && request.resource.data.claimedBy == null
         && request.resource.data.expiresAt is timestamp;
@@ -42,7 +49,8 @@ service cloud.firestore {
       // Orang tua hanya boleh mengubah perintah: `lock` (Tahap 2) dan `policy` (Tahap 3).
       function parentSendsCommand() {
         let keys = request.resource.data.diff(resource.data).affectedKeys();
-        return resource.data.parentUid == request.auth.uid
+        return isOwner()
+          && resource.data.parentUid == request.auth.uid
           && keys.hasOnly(['lock', 'policy'])
           && (!keys.hasAny(['lock']) || validLock(request.resource.data.lock))
           && (!keys.hasAny(['policy']) || validPolicy(request.resource.data.policy));
@@ -83,7 +91,7 @@ service cloud.firestore {
         function device() {
           return get(/databases/$(database)/documents/devices/$(deviceId)).data;
         }
-        function isParent() { return signedIn() && device().parentUid == request.auth.uid; }
+        function isParent() { return isOwner() && device().parentUid == request.auth.uid; }
         function isChild() { return signedIn() && deviceId == request.auth.uid; }
 
         allow read: if isParent() || isChild();
