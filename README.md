@@ -27,7 +27,7 @@ Rencana lengkap per tahap ada di [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Aplikasi ini sengaja **tidak memakai Cloud Functions / FCM**, jadi tidak perlu upgrade ke Blaze dan
 tidak perlu kartu kredit. Notifikasi permintaan di HP orang tua dibuat oleh aplikasi itu sendiri:
-- langsung, selama aplikasi Kendali terbuka di HP orang tua;
+- langsung, selama aplikasi Peralatan terbuka di HP orang tua;
 - berkala ±15 menit di latar belakang (WorkManager). Saat HP orang tua hemat daya, bisa lebih lama.
 
 Selama menunggu keputusan, aplikasi baru di HP anak tetap terkunci.
@@ -61,16 +61,26 @@ Atau buka folder ini di Android Studio lalu Run.
 
 Device Owner membuat aplikasi tidak bisa di-uninstall/force stop dan membuka fitur kunci penuh.
 
-1. Pasang APK di HP anak.
-2. Hapus **semua akun** di HP anak (Setelan › Akun), termasuk Google. Android menolak perintah Device Owner kalau masih ada akun.
-3. Nyalakan USB debugging, sambungkan ke komputer, lalu:
+1. Pasang APK di HP anak (unduh dari link Releases, ketuk untuk pasang).
+2. Atur baterai/autostart untuk aplikasi **Peralatan** (lihat "Supaya layanan tidak dimatikan sistem").
+3. Hapus **semua akun** di HP anak: Google, akun merek (Mi/HeyTap), dan **akun dari game/aplikasi**.
+   Android menolak perintah Device Owner kalau masih ada satu akun pun. Cek dari komputer:
    ```bash
-   adb shell dpm set-device-owner com.merfix.kendali/.admin.KendaliAdminReceiver
+   adb devices                                   # catat nomor seri HP
+   adb -s <SERIAL> shell dumpsys account | findstr "Accounts:"   # harus "Accounts: 0"
+   adb -s <SERIAL> shell pm list users                            # harus hanya 1 pengguna
    ```
-4. Tambahkan lagi akun Google di HP anak.
-5. Buka aplikasi → pilih **HP Anak** → scan QR dari HP orang tua.
+4. Nyalakan USB debugging, lalu:
+   ```bash
+   adb -s <SERIAL> shell dpm set-device-owner com.merfix.kendali/.admin.KendaliAdminReceiver
+   ```
+   Berhasil kalau muncul `Success: Device owner set to package ...`.
+5. Cabut kabel, tambahkan lagi akun-akunnya.
+6. Buka aplikasi → pilih **HP Anak** → scan QR dari HP orang tua (**Tambah HP anak**).
 
-Di HP Xiaomi/Oppo/Vivo, kadang perlu mengaktifkan juga "USB debugging (Security settings)" / "Install via USB".
+ADB di Windows: `winget install Google.PlatformTools`, lalu buka ulang PowerShell.
+Pakai `-s <SERIAL>` kalau ada lebih dari satu perangkat (misalnya emulator) yang terdeteksi.
+Di HP Xiaomi, nyalakan juga "USB debugging (Security settings)".
 
 ### Mencabut Device Owner (selama pengembangan)
 
@@ -79,38 +89,74 @@ Build **debug** ditandai `testOnly`, jadi bisa dicabut:
 adb shell dpm remove-active-admin com.merfix.kendali/.admin.KendaliAdminReceiver
 ```
 Build **release** tidak bisa dicabut dengan cara ini; satu-satunya jalan adalah factory reset
-(yang nanti di Tahap 3 juga diblokir). Uji semuanya dengan build debug dulu.
+dari Setelan juga diblokir. Uji semuanya dengan build debug dulu.
 
-## Perlindungan (Tahap 3)
+## Mode Lengkap / Ringan (per HP anak)
+
+Dipilih di kartu HP anak (HP orang tua), bisa diganti kapan saja.
+
+| | Lengkap | Ringan |
+|---|---|---|
+| Kunci manual & kunci saat di-charge | ✅ | ✅ |
+| Persetujuan install aplikasi baru | ✅ | ❌ (bebas install) |
+| Blokir hapus data / force stop / uninstall aplikasi lain | ✅ | ❌ |
+| Blokir reset pabrik dari Setelan, tambah pengguna, ubah tanggal/jam, APK luar | ✅ | ❌ |
+| Blokir safe mode | ✅ | ✅ |
+| Aplikasi Peralatan tidak bisa dihapus/dihentikan | ✅ | ✅ |
+
+## Perlindungan (Mode Lengkap)
 
 Setelah Device Owner aktif, HP anak otomatis:
-- tidak bisa meng-uninstall, force stop, atau menghapus data aplikasi apa pun;
+- tidak bisa meng-uninstall, force stop, atau menghapus data aplikasi apa pun
+  (pesan Android: "Diblokir oleh kebijakan kantor");
 - tidak bisa reset pabrik dari Setelan, masuk safe mode, atau menambah pengguna;
 - tidak bisa memasang APK dari luar Play Store atau mengubah tanggal/jam;
 - menjalankan layanan penjaga yang hidup terus dan menyala sendiri setelah restart.
 
-**USB debugging**: di build debug selalu terbuka (untuk pengembangan). Di build release tertutup;
-untuk memasang update, buka kartu HP anak › **Keamanan** › **Izinkan update aplikasi 15 menit**, lalu:
-```bash
-adb install -r app-release.apk
-```
+### Izin sementara (dari HP orang tua › Keamanan)
+Durasi dipilih: 5 / 10 / 15 / 30 / 60 menit, lalu otomatis terkunci lagi. Bisa dicabut lebih cepat.
+- **Izinkan kelola aplikasi…**: hapus data, force stop, dan uninstall aplikasi lain.
+- **Izinkan update aplikasi…**: membuka USB debugging (di build release tertutup secara bawaan).
+
+## Kunci saat di-charge
+
+Sakelar **Kunci saat di-charge** di kartu HP anak. Selama HP anak tercolok charger, layar terkunci
+("HP terkunci."); begitu dicabut, terbuka lagi otomatis. Kunci manual tetap menang.
+
+## Update aplikasi
+
+**HP orang tua**: unduh APK dari link Releases, ketuk untuk memasang (menimpa versi lama).
+
+**HP anak, tanpa kabel (v0.4.8 ke atas)**: kartu HP anak › **Keamanan** › **Update aplikasi ke versi terbaru**.
+HP anak mengunduh APK terbaru dari Releases dan memasangnya sendiri; statusnya tampil di HP orang tua.
+
+**HP anak, lewat kabel** (kalau versi di HP anak masih di bawah v0.4.8, atau update tanpa kabel gagal):
+1. HP orang tua › **Keamanan** › **Izinkan update aplikasi…** › pilih durasi.
+2. HP anak › Opsi pengembang › nyalakan lagi **Proses debug USB** (dimatikan otomatis oleh kebijakan).
+3. Di komputer:
+   ```bash
+   adb devices
+   adb -s <SERIAL> install -r merfix-kendali.apk
+   ```
 
 ### Supaya layanan tidak dimatikan sistem
 Di HP anak, buka aplikasi lalu tekan **Izinkan berjalan di latar belakang**. Tambahan per merek:
-- **Xiaomi / Redmi / POCO**: Setelan › Aplikasi › Merfix Kendali › Mulai otomatis: ON; Penghemat baterai: Tanpa batasan.
-- **Oppo / Realme**: Setelan › Baterai › Merfix Kendali › Izinkan aktivitas latar belakang & Mulai otomatis.
-- **Vivo**: i Manager › Manajemen aplikasi › Mulai otomatis › Merfix Kendali ON; Baterai › Konsumsi daya latar belakang tinggi.
-- **Samsung**: Setelan › Baterai › Batas penggunaan latar belakang › keluarkan Merfix Kendali dari "Aplikasi tidur".
+- **Xiaomi / Redmi / POCO**: Setelan › Aplikasi › Kelola aplikasi › Peralatan › Mulai otomatis: ON; Penghemat baterai: Tanpa batasan.
+- **Oppo / Realme** (ColorOS baru): Setelan › Aplikasi › Manajemen Aplikasi › Peralatan › Penggunaan baterai ›
+  **Izinkan aktivitas latar belakang**. Autostart sudah tergabung di pilihan ini.
+- **Vivo**: i Manager › Manajemen aplikasi › Mulai otomatis › Peralatan ON; Baterai › Konsumsi daya latar belakang tinggi.
+- **Samsung**: Setelan › Baterai › Batas penggunaan latar belakang › keluarkan Peralatan dari "Aplikasi tidur".
 
 Lakukan ini **sebelum** menjalankan `dpm set-device-owner`, karena setelahnya menu pengaturan aplikasi ikut terkunci.
 
-## Persetujuan install (Tahap 4)
+## Persetujuan install (Mode Lengkap)
 
 - Saat pertama tersambung, semua aplikasi yang sudah ada di HP anak dianggap **diizinkan**.
 - Aplikasi baru setelah itu langsung **dibekukan** (ikon ada, tapi tidak bisa dibuka) dan HP orang tua
   dapat notifikasi dengan tombol **Izinkan** / **Tolak & hapus**.
 - Di kartu HP anak › **Aplikasi**: blokir/buka aplikasi apa pun, termasuk toko aplikasi (Play Store, GetApps, dll.).
 - Launcher dan aplikasi Telepon tidak bisa diblokir.
+- Aplikasi yang menunggu persetujuan tampil abu-abu di HP anak dan tidak bisa dibuka.
 
 ## Alur pairing
 

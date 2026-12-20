@@ -48,6 +48,11 @@ docs/                    rencana per tahap
 - Jangan pernah memblokir USB debugging di build debug (lihat `PolicyEnforcer`).
 - Rilis: push ke `main` → workflow `release-apk.yml` membuat APK release bertanda tangan + GitHub Release
   (link tetap `releases/latest/download/merfix-kendali.apk`). Keystore release ada di `signing/` — jangan pernah diganti atau dihapus.
+- Setiap HP anak punya `policy.mode` (`full` | `light`). Fitur baru yang membatasi HP anak harus
+  dilepas di Mode Ringan kecuali yang melindungi aplikasi ini sendiri (safe mode, uninstall).
+- Setiap perubahan `firestore.rules` harus dipublish ulang oleh pemilik (copy-paste di console) —
+  beri tahu pemilik dan sertakan versi lengkapnya.
+- Commit yang hanya mengubah dokumentasi: tambahkan `[skip ci]` di pesan commit supaya tidak memicu rilis.
 - Jangan menambah fitur yang butuh paket Blaze (Cloud Functions, dll.): pemilik tidak mau risiko tagihan.
 
 ## Perintah
