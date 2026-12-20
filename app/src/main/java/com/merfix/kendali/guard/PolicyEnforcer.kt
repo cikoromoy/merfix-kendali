@@ -23,6 +23,7 @@ data class SecurityReport(
     val debuggingAllowedUntil: Long,
     val batteryUnrestricted: Boolean,
     val appsControlAllowedUntil: Long = 0,
+    val lightMode: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "deviceOwner" to deviceOwner,
@@ -32,6 +33,7 @@ data class SecurityReport(
         "debuggingAllowedUntil" to debuggingAllowedUntil.takeIf { it > 0 },
         "batteryUnrestricted" to batteryUnrestricted,
         "appsControlAllowedUntil" to appsControlAllowedUntil.takeIf { it > System.currentTimeMillis() },
+        "lightMode" to lightMode,
     )
 }
 
@@ -42,10 +44,9 @@ data class SecurityReport(
 object PolicyEnforcer {
     private const val TAG = "PolicyEnforcer"
 
-    /** Restriction yang selalu aktif di HP anak. */
-    private val BASE_RESTRICTIONS = buildList {
+    /** Restriction yang hanya aktif di Mode Lengkap. */
+    private val FULL_RESTRICTIONS = buildList {
         add(UserManager.DISALLOW_FACTORY_RESET)
-        add(UserManager.DISALLOW_SAFE_BOOT)
         add(UserManager.DISALLOW_ADD_USER)
         add(UserManager.DISALLOW_REMOVE_USER)
         add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
@@ -55,6 +56,11 @@ object PolicyEnforcer {
         add(UserManager.DISALLOW_CONFIG_DATE_TIME)    // supaya jadwal (Tahap 5) tidak diakali ganti jam
     }
 
+    /** Restriction yang aktif di semua mode (melindungi aplikasi ini sendiri). */
+    private val ALWAYS_RESTRICTIONS = listOf(
+        UserManager.DISALLOW_SAFE_BOOT,               // safe mode mematikan semua aplikasi tambahan
+    )
+
     @Volatile
     var lastReport: SecurityReport? = null
         private set
@@ -63,10 +69,14 @@ object PolicyEnforcer {
     fun handle(context: Context, prefs: AppPrefs, snap: DocumentSnapshot) {
         val until = snap.getTimestamp("policy.allowDebuggingUntil")?.toDate()?.time ?: 0L
         val appsUntil = snap.getTimestamp("policy.allowAppsControlUntil")?.toDate()?.time ?: 0L
-        if (until != prefs.debugAllowedUntil || appsUntil != prefs.appsControlAllowedUntil) {
+        val light = snap.getString("policy.mode") == "light"
+        val modeChanged = light != prefs.lightMode
+        if (until != prefs.debugAllowedUntil || appsUntil != prefs.appsControlAllowedUntil || modeChanged) {
             prefs.debugAllowedUntil = until
             prefs.appsControlAllowedUntil = appsUntil
+            prefs.lightMode = light
             apply(context, prefs)
+            if (modeChanged) com.merfix.kendali.apps.AppGuard.reapply(context)
         }
     }
 
@@ -80,9 +90,17 @@ object PolicyEnforcer {
         val admin = KendaliAdminReceiver.component(context)
         val applied = mutableListOf<String>()
 
-        BASE_RESTRICTIONS.forEach { r ->
+        val light = prefs.lightMode
+        ALWAYS_RESTRICTIONS.forEach { r ->
             runCatching { dpm.addUserRestriction(admin, r); applied += r }
                 .onFailure { Log.w(TAG, "gagal $r", it) }
+        }
+        // Mode Lengkap: pasang; Mode Ringan: lepas (supaya HP terasa normal).
+        FULL_RESTRICTIONS.forEach { r ->
+            runCatching {
+                if (light) dpm.clearUserRestriction(admin, r)
+                else { dpm.addUserRestriction(admin, r); applied += r }
+            }.onFailure { Log.w(TAG, "gagal $r", it) }
         }
 
         // USB debugging: di build debug selalu boleh (supaya Device Owner bisa dicabut saat pengembangan).
@@ -100,7 +118,7 @@ object PolicyEnforcer {
         // Kelola aplikasi (hapus data / force stop / uninstall aplikasi lain):
         // diblokir, kecuali selama izin sementara dari orang tua masih berlaku.
         val appsUntil = prefs.appsControlAllowedUntil
-        val allowApps = System.currentTimeMillis() < appsUntil
+        val allowApps = light || System.currentTimeMillis() < appsUntil
         runCatching {
             if (allowApps) dpm.clearUserRestriction(admin, UserManager.DISALLOW_APPS_CONTROL)
             else {
@@ -133,7 +151,8 @@ object PolicyEnforcer {
             debuggingAllowed = allowDebug,
             debuggingAllowedUntil = if (BuildConfig.DEBUG) 0 else until,
             batteryUnrestricted = battery,
-            appsControlAllowedUntil = if (allowApps) appsUntil else 0,
+            appsControlAllowedUntil = if (!light && allowApps) appsUntil else 0,
+            lightMode = light,
         ).also { lastReport = it }
     }
 

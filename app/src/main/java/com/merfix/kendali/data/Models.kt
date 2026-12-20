@@ -18,6 +18,7 @@ import com.google.firebase.Timestamp
  *             by: String, at: Timestamp }                                  (ditulis orang tua)
  *   charging: Boolean                                                      (ditulis HP anak)
  *   policy.updateRequestedAt: Timestamp   → perintah update aplikasi dari orang tua
+ *   policy.mode: "full" | "light"         → Mode Lengkap / Ringan (default full)
  *   updateStatus: { state, message, at }  → laporan proses update dari HP anak
  *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
  *               debuggingAllowed, debuggingAllowedUntil: Long?, batteryUnrestricted } (ditulis HP anak)
@@ -46,6 +47,8 @@ data class ChildDevice(
     val lockWhileCharging: Boolean,
     val charging: Boolean,
     val update: UpdateInfo,
+    /** Mode Ringan: hanya kunci yang berlaku, aplikasi & Setelan bebas. */
+    val lightMode: Boolean,
 ) {
     /** HP anak sedang terkunci karena di-charge (dan tidak sedang dikunci manual). */
     val lockedByCharging: Boolean get() = lockWhileCharging && charging && !lock.effectiveLocked

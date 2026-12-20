@@ -37,6 +37,11 @@ object AppGuard {
     private val db get() = FirebaseFirestore.getInstance()
     private val uninstalling = Collections.synchronizedSet(mutableSetOf<String>())
     private var lastPendingCount = -1
+    private var lastSnap: QuerySnapshot? = null
+    private var lastUid: String? = null
+
+    private fun light(context: Context) =
+        (context.applicationContext as com.merfix.kendali.KendaliApp).prefs.lightMode
     private var receiver: BroadcastReceiver? = null
 
     private fun appsCol(uid: String) =
@@ -61,7 +66,8 @@ object AppGuard {
             val doc = known[app.packageName]
             val ref = appsCol(uid).document(app.packageName)
             if (doc == null) {
-                val status = if (baseline || app.packageName in protected) AppStatus.ALLOWED else AppStatus.PENDING
+                val status = if (baseline || prefs.lightMode || app.packageName in protected) AppStatus.ALLOWED
+                else AppStatus.PENDING
                 if (status == AppStatus.PENDING) newPending += app.packageName
                 batch.set(ref, app.toFirestore(status, protected))
             } else if (doc.getString("versionName") != app.versionName) {
@@ -117,14 +123,16 @@ object AppGuard {
         if (!AppInventory.isLaunchable(context, pkg)) return
         if (pkg in AppInventory.protectedPackages(context)) return
 
-        // Bekukan dulu, lapor kemudian (tetap terkunci walau sedang offline).
-        setSuspended(context, listOf(pkg), true)
+        // Mode Ringan: tidak perlu persetujuan, cukup dicatat sebagai diizinkan.
+        val status = if (prefs.lightMode) AppStatus.ALLOWED else AppStatus.PENDING
+        // Mode Lengkap: bekukan dulu, lapor kemudian (tetap terkunci walau sedang offline).
+        if (status == AppStatus.PENDING) setSuspended(context, listOf(pkg), true)
         val info = AppInventory.info(context, pkg) ?: return
         if (uid == null) return
         scope.launch {
             runCatching {
                 appsCol(uid).document(pkg)
-                    .set(info.toFirestore(AppStatus.PENDING, emptySet())).await()
+                    .set(info.toFirestore(status, emptySet())).await()
             }.onFailure { Log.w(TAG, "lapor install gagal: $pkg", it) }
         }
     }
@@ -139,15 +147,20 @@ object AppGuard {
 
     /** Dipanggil CommandListener setiap subkoleksi apps berubah. */
     fun applyStatuses(context: Context, uid: String, snap: QuerySnapshot) {
+        lastSnap = snap
+        lastUid = uid
         val installed = AppInventory.launchable(context).keys
         val protected = AppInventory.protectedPackages(context)
         val suspend = mutableListOf<String>()
         val unsuspend = mutableListOf<String>()
         var pending = 0
 
+        val lightMode = light(context)
         snap.documents.forEach { doc ->
             val pkg = doc.id
             if (pkg !in installed || pkg in protected) return@forEach
+            // Mode Ringan: semua aplikasi bebas dipakai, keputusan lama diabaikan.
+            if (lightMode) { unsuspend += pkg; return@forEach }
             when (doc.getString("status")) {
                 AppStatus.ALLOWED -> unsuspend += pkg
                 AppStatus.BLOCKED -> suspend += pkg
@@ -162,6 +175,13 @@ object AppGuard {
             lastPendingCount = pending
             db.collection(Col.DEVICES).document(uid).update("pendingApps", pending)
         }
+    }
+
+    /** Dipanggil saat mode Lengkap/Ringan berubah: terapkan ulang status terakhir. */
+    fun reapply(context: Context) {
+        val snap = lastSnap ?: return
+        val uid = lastUid ?: return
+        applyStatuses(context, uid, snap)
     }
 
     private fun setSuspended(context: Context, pkgs: List<String>, suspended: Boolean) {

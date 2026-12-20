@@ -58,6 +58,7 @@ class DeviceRepository(
                         pendingApps = d.getLong("pendingApps")?.toInt() ?: 0,
                         lockWhileCharging = d.getBoolean("policy.lockWhileCharging") ?: false,
                         charging = d.getBoolean("charging") ?: false,
+                        lightMode = d.getString("policy.mode") == "light",
                         update = UpdateInfo(
                             requestedAt = d.getTimestamp("policy.updateRequestedAt", ESTIMATE),
                             state = d.getString("updateStatus.state"),
@@ -118,6 +119,17 @@ class DeviceRepository(
         db.collection(Col.DEVICES).document(deviceId).update(
             mapOf(
                 "policy.updateRequestedAt" to FieldValue.serverTimestamp(),
+                "policy.by" to parentUid,
+                "policy.at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+    }
+
+    /** Dipanggil HP orang tua: ganti Mode Lengkap / Ringan untuk satu HP anak. */
+    suspend fun setLightMode(deviceId: String, parentUid: String, light: Boolean) {
+        db.collection(Col.DEVICES).document(deviceId).update(
+            mapOf(
+                "policy.mode" to if (light) "light" else "full",
                 "policy.by" to parentUid,
                 "policy.at" to FieldValue.serverTimestamp(),
             )

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -210,6 +211,18 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                                     .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
                             }
                         },
+                        onLightMode = { light ->
+                            scope.launch {
+                                runCatching { deviceRepo.setLightMode(d.id, parentUid, light) }
+                                    .onSuccess {
+                                        snackbar.showSnackbar(
+                                            if (light) "${d.name}: Mode Ringan (hanya kunci)."
+                                            else "${d.name}: Mode Lengkap."
+                                        )
+                                    }
+                                    .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+                            }
+                        },
                         onRequestUpdate = {
                             scope.launch {
                                 runCatching { deviceRepo.requestUpdate(d.id, parentUid) }
@@ -299,6 +312,7 @@ private fun DeviceCard(
     onAppsControlAllowance: (minutes: Int) -> Unit,
     onLockWhileCharging: (Boolean) -> Unit,
     onRequestUpdate: () -> Unit,
+    onLightMode: (Boolean) -> Unit,
 ) {
     val lock = d.lock
     val online = d.isOnline(now)
@@ -385,6 +399,27 @@ private fun DeviceCard(
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+            Text("Mode", style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !d.lightMode,
+                    onClick = { if (d.lightMode) onLightMode(false) },
+                    label = { Text("Lengkap") },
+                )
+                FilterChip(
+                    selected = d.lightMode,
+                    onClick = { if (!d.lightMode) onLightMode(true) },
+                    label = { Text("Ringan") },
+                )
+            }
+            Text(
+                if (d.lightMode) "Hanya kunci (manual & saat charge). Aplikasi dan Setelan bebas seperti HP biasa."
+                else "Semua pengawasan aktif: persetujuan install, kunci, dan perlindungan Setelan.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.BatteryChargingFull, null, Modifier.size(20.dp))
@@ -400,6 +435,7 @@ private fun DeviceCard(
                 Switch(checked = d.lockWhileCharging, onCheckedChange = onLockWhileCharging)
             }
 
+            if (!d.lightMode) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onApps, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Apps, null)
@@ -408,6 +444,8 @@ private fun DeviceCard(
                     if (d.pendingApps > 0) "Aplikasi · ${d.pendingApps} menunggu persetujuan"
                     else "Aplikasi"
                 )
+            }
+
             }
 
             TextButton(onClick = { showSecurity = !showSecurity }) {
@@ -439,6 +477,13 @@ private fun SecuritySection(
                 style = MaterialTheme.typography.bodySmall,
             )
             return@Column
+        }
+        if (d.lightMode) {
+            Text(
+                "Mode Ringan: hanya safe mode dan penghapusan aplikasi Peralatan yang diblokir.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(4.dp))
         }
         CheckRow("Device Owner", d.isDeviceOwner)
         CheckRow("Aplikasi tidak bisa di-uninstall", sec.uninstallBlocked)
@@ -488,15 +533,17 @@ private fun SecuritySection(
             else MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(12.dp))
-        AllowanceButton(
-            active = d.appsControlAllowedUntil?.toDate()?.time?.let { it > now } == true,
-            allowText = "Izinkan kelola aplikasi…",
-            revokeText = "Cabut izin kelola aplikasi",
-            hint = "Sementara membuka hapus data, force stop, dan uninstall aplikasi di HP anak.",
-            onAllow = { pickFor = "apps" },
-            onRevoke = { onAppsControlAllowance(0) },
-        )
+        if (!d.lightMode) {
+            Spacer(Modifier.height(12.dp))
+            AllowanceButton(
+                active = d.appsControlAllowedUntil?.toDate()?.time?.let { it > now } == true,
+                allowText = "Izinkan kelola aplikasi…",
+                revokeText = "Cabut izin kelola aplikasi",
+                hint = "Sementara membuka hapus data, force stop, dan uninstall aplikasi di HP anak.",
+                onAllow = { pickFor = "apps" },
+                onRevoke = { onAppsControlAllowance(0) },
+            )
+        }
         Spacer(Modifier.height(8.dp))
         AllowanceButton(
             active = d.debugAllowedUntil?.toDate()?.time?.let { it > now } == true,

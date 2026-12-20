@@ -60,6 +60,16 @@ class AppPrefs(context: Context) {
             sp.edit().putLong(KEY_UPDATE_HANDLED, value).commit()
         }
 
+    /**
+     * Mode Ringan: hanya kunci (manual & saat charge) yang berlaku.
+     * Persetujuan install & pembatasan lain dimatikan. Diatur dari HP orang tua (`policy.mode`).
+     */
+    var lightMode: Boolean
+        get() = sp.getBoolean(KEY_LIGHT_MODE, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_LIGHT_MODE, value).commit()
+        }
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -70,5 +80,6 @@ class AppPrefs(context: Context) {
         const val KEY_LOCK_CHARGING = "lock_charging"
         const val KEY_APPS_CONTROL_UNTIL = "apps_control_until"
         const val KEY_UPDATE_HANDLED = "update_handled"
+        const val KEY_LIGHT_MODE = "light_mode"
     }
 }
