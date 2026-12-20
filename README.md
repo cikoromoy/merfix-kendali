@@ -57,6 +57,73 @@ adb install -t app/build/outputs/apk/debug/app-debug.apk   # -t karena build deb
 
 Atau buka folder ini di Android Studio lalu Run.
 
+## Panduan di PC (Windows) — langkah demi langkah
+
+Dipakai untuk menjadikan HP anak Device Owner (sekali saja) dan untuk update lewat kabel.
+
+### 1. Pasang ADB (sekali saja)
+Buka **PowerShell** (klik kanan tombol Start › Terminal / Windows PowerShell), lalu:
+```powershell
+winget install Google.PlatformTools
+```
+**Tutup PowerShell, lalu buka lagi** supaya perintah `adb` dikenali.
+
+Kalau `winget` tidak tersedia: unduh *SDK Platform-Tools for Windows* dari
+https://developer.android.com/tools/releases/platform-tools, ekstrak ke `C:\platform-tools`, lalu jalankan
+perintah dari folder itu dengan awalan `.\` (contoh: `cd C:\platform-tools` lalu `.\adb devices`).
+
+### 2. Siapkan HP
+1. Setelan › Tentang ponsel › ketuk **Nomor build** 7 kali (sampai jadi pengembang).
+2. Setelan › Opsi pengembang › nyalakan **Proses debug USB** (USB debugging).
+3. Sambungkan HP ke PC pakai kabel data (bukan kabel charge saja). Pilih mode **Transfer file** kalau ditanya.
+
+### 3. Hubungkan & izinkan
+```powershell
+adb devices
+```
+- Lihat layar HP: muncul **"Izinkan debug USB?"** → centang *Selalu izinkan dari komputer ini* → **Izinkan**.
+- Jalankan `adb devices` lagi. Status harus **`device`**.
+
+| Status | Artinya |
+|---|---|
+| `device` | Siap dipakai |
+| `unauthorized` | Belum menekan **Izinkan** di HP |
+| (kosong) | Kabel/driver bermasalah, atau USB debugging mati |
+| `not found` saat pakai `-s` | Nomor seri salah, atau HP belum terhubung |
+
+Catat **nomor seri** di kolom kiri (contoh `797LJB5TUSAQE6PB`) dan pakai `-s <SERIAL>` di semua perintah,
+terutama kalau ada perangkat lain (misalnya `emulator-5562`) yang ikut terdeteksi.
+
+Kalau macet: `adb kill-server`, cabut-colok kabel, lalu `adb devices` lagi.
+
+### 4. Cek akun & pengguna (sebelum Device Owner)
+```powershell
+adb -s <SERIAL> shell dumpsys account | findstr "Accounts:"
+adb -s <SERIAL> shell pm list users
+```
+Harus `Accounts: 0` dan hanya **satu** `UserInfo{0:...}`. Kalau masih ada akun, lihat namanya dengan:
+```powershell
+adb -s <SERIAL> shell dumpsys account | findstr "Account {"
+```
+Hapus akun itu di Setelan › Pengguna & akun (atau uninstall sementara aplikasi pemilik akunnya, misalnya game).
+
+### 5. Jadikan Device Owner (sekali saja per HP anak)
+```powershell
+adb -s <SERIAL> shell dpm set-device-owner com.merfix.kendali/.admin.KendaliAdminReceiver
+```
+Berhasil kalau muncul `Success: Device owner set to package com.merfix.kendali`.
+
+### 6. Update lewat kabel (kalau diperlukan)
+1. HP orang tua › kartu HP anak › **Keamanan** › **Izinkan update aplikasi…** › pilih durasi.
+2. HP anak › Opsi pengembang › nyalakan lagi **Proses debug USB** (otomatis dimatikan oleh kebijakan).
+3. Unduh APK ke PC, lalu di PowerShell:
+   ```powershell
+   cd $HOME\Downloads
+   adb devices
+   adb -s <SERIAL> install -r merfix-kendali.apk
+   ```
+   Berhasil kalau muncul `Success`. Kerjakan sebelum waktu izinnya habis.
+
 ## Menjadikan HP anak Device Owner
 
 Device Owner membuat aplikasi tidak bisa di-uninstall/force stop dan membuka fitur kunci penuh.
