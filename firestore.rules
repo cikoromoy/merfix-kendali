@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Aturan keamanan Merfix Kendali (sampai Tahap 4).
+// Aturan keamanan Merfix Kendali (sampai Tahap 4 + kunci saat charge + izin kelola aplikasi).
 // HP orang tua: login email/kata sandi. HP anak: login anonim.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -52,12 +52,15 @@ service cloud.firestore {
         return l.locked is bool && l.by == request.auth.uid && l.at == request.time;
       }
 
+      function validUntil(t) {
+        return t == null || (t is timestamp && t < request.time + duration.value(2, 'h'));
+      }
+
       function validPolicy(p) {
-        let until = p.get('allowDebuggingUntil', null);
         return p.by == request.auth.uid && p.at == request.time
           && p.get('lockWhileCharging', false) is bool
-          && (until == null
-              || (until is timestamp && until < request.time + duration.value(2, 'h')));
+          && validUntil(p.get('allowDebuggingUntil', null))
+          && validUntil(p.get('allowAppsControlUntil', null));
       }
 
       // HP anak memperbarui statusnya sendiri, tapi tidak bisa mengubah perintah kunci

@@ -48,6 +48,11 @@ class AppPrefs(context: Context) {
             sp.edit().putBoolean(KEY_LOCK_CHARGING, value).commit()
         }
 
+    /** Batas waktu izin kelola aplikasi (hapus data/force stop/uninstall) dari orang tua (epoch ms). */
+    var appsControlAllowedUntil: Long
+        get() = sp.getLong(KEY_APPS_CONTROL_UNTIL, 0L)
+        set(value) = sp.edit().putLong(KEY_APPS_CONTROL_UNTIL, value).apply()
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -56,5 +61,6 @@ class AppPrefs(context: Context) {
         const val KEY_DEBUG_UNTIL = "debug_until"
         const val KEY_APPS_BASELINE = "apps_baseline"
         const val KEY_LOCK_CHARGING = "lock_charging"
+        const val KEY_APPS_CONTROL_UNTIL = "apps_control_until"
     }
 }

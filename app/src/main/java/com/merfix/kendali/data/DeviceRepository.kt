@@ -50,9 +50,11 @@ class DeviceRepository(
                             uninstallBlocked = d.getBoolean("security.uninstallBlocked") ?: false,
                             debuggingAllowed = d.getBoolean("security.debuggingAllowed") ?: true,
                             debuggingAllowedUntil = d.getLong("security.debuggingAllowedUntil"),
+                            appsControlAllowedUntil = d.getLong("security.appsControlAllowedUntil"),
                             batteryUnrestricted = d.getBoolean("security.batteryUnrestricted") ?: false,
                         ),
                         debugAllowedUntil = d.getTimestamp("policy.allowDebuggingUntil"),
+                        appsControlAllowedUntil = d.getTimestamp("policy.allowAppsControlUntil"),
                         pendingApps = d.getLong("pendingApps")?.toInt() ?: 0,
                         lockWhileCharging = d.getBoolean("policy.lockWhileCharging") ?: false,
                         charging = d.getBoolean("charging") ?: false,
@@ -84,6 +86,21 @@ class DeviceRepository(
         db.collection(Col.DEVICES).document(deviceId).update(
             mapOf(
                 "policy.allowDebuggingUntil" to until,
+                "policy.by" to parentUid,
+                "policy.at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+    }
+
+    /**
+     * Dipanggil HP orang tua: izinkan kelola aplikasi di HP anak (hapus data, force stop,
+     * uninstall aplikasi lain) selama [minutes] menit. [minutes] = 0 mencabut izin.
+     */
+    suspend fun setAppsControlAllowance(deviceId: String, parentUid: String, minutes: Int) {
+        val until = if (minutes > 0) Timestamp(Date(System.currentTimeMillis() + minutes * 60_000L)) else null
+        db.collection(Col.DEVICES).document(deviceId).update(
+            mapOf(
+                "policy.allowAppsControlUntil" to until,
                 "policy.by" to parentUid,
                 "policy.at" to FieldValue.serverTimestamp(),
             )

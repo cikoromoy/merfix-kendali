@@ -22,6 +22,7 @@ Rincian tiap tahap: [1](TAHAP-1-FONDASI.md) · [2](TAHAP-2-KUNCI-HP.md) · [3](T
 2. **Kunci HP** ✅ (branch `tahap-2-kunci-hp`) — perintah kunci/buka realtime (Firestore listener), mode kiosk (`setLockTaskPackages` + `startLockTask`), layar kunci di HP anak
 3. **Anti-akal-akalan** ✅ (branch `tahap-3-anti-akal`) — restriction (factory reset, safe mode, add user, debugging, unknown sources), foreground service, BOOT_COMPLETED, abaikan optimasi baterai
 4. **Kontrol aplikasi** ✅ (branch `tahap-4-kontrol-aplikasi`) — blokir/buka aplikasi (`setPackagesSuspended`), persetujuan install (ACTION_PACKAGE_ADDED → bekukan → Izinkan/Tolak → uninstall otomatis), notifikasi di HP orang tua tanpa server
+- **Tambahan: Izin sementara (5–60 menit)** ✅ — "Kelola aplikasi" (hapus data/force stop/uninstall) dan "Update aplikasi" (USB debugging), durasi dipilih di HP orang tua
 - **Tambahan: Kunci saat di-charge** ✅ — sakelar di HP orang tua; HP anak terkunci otomatis selama tercolok charger dan terbuka lagi saat dicabut (`lock/ChargingMonitor`)
 5. **Jadwal & batas waktu** — jadwal kunci, batas waktu layar harian, tombol "Minta izin/tambah waktu", aturan offline (Room)
 6. **Pemantauan** — laporan pemakaian aplikasi, lokasi, baterai, notifikasi HP lama offline
@@ -33,7 +34,8 @@ devices/{childUid} parentUid, pairingCode, name, model, androidVersion,
                    isDeviceOwner, appVersion, lastSeen, pairedAt,
                    lock { locked, reason, by, at }      ← ditulis orang tua
                    lockApplied, lockAppliedAt           ← ditulis HP anak
-                   policy { allowDebuggingUntil, lockWhileCharging, by, at } ← ditulis orang tua
+                   policy { allowDebuggingUntil, allowAppsControlUntil,
+                            lockWhileCharging, by, at } ← ditulis orang tua
                    charging                             ← ditulis HP anak
                    security { deviceOwner, restrictions[], uninstallBlocked,
                               debuggingAllowed, debuggingAllowedUntil,

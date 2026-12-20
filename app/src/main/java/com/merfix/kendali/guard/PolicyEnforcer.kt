@@ -22,6 +22,7 @@ data class SecurityReport(
     val debuggingAllowed: Boolean,
     val debuggingAllowedUntil: Long,
     val batteryUnrestricted: Boolean,
+    val appsControlAllowedUntil: Long = 0,
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "deviceOwner" to deviceOwner,
@@ -30,6 +31,7 @@ data class SecurityReport(
         "debuggingAllowed" to debuggingAllowed,
         "debuggingAllowedUntil" to debuggingAllowedUntil.takeIf { it > 0 },
         "batteryUnrestricted" to batteryUnrestricted,
+        "appsControlAllowedUntil" to appsControlAllowedUntil.takeIf { it > System.currentTimeMillis() },
     )
 }
 
@@ -50,7 +52,6 @@ object PolicyEnforcer {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
         }
-        add(UserManager.DISALLOW_APPS_CONTROL)        // tidak bisa force stop / hapus data aplikasi
         add(UserManager.DISALLOW_CONFIG_DATE_TIME)    // supaya jadwal (Tahap 5) tidak diakali ganti jam
     }
 
@@ -61,8 +62,10 @@ object PolicyEnforcer {
     /** Baca perintah `policy` dari dokumen perangkat, simpan, lalu terapkan. */
     fun handle(context: Context, prefs: AppPrefs, snap: DocumentSnapshot) {
         val until = snap.getTimestamp("policy.allowDebuggingUntil")?.toDate()?.time ?: 0L
-        if (until != prefs.debugAllowedUntil) {
+        val appsUntil = snap.getTimestamp("policy.allowAppsControlUntil")?.toDate()?.time ?: 0L
+        if (until != prefs.debugAllowedUntil || appsUntil != prefs.appsControlAllowedUntil) {
             prefs.debugAllowedUntil = until
+            prefs.appsControlAllowedUntil = appsUntil
             apply(context, prefs)
         }
     }
@@ -94,6 +97,18 @@ object PolicyEnforcer {
             }
         }
 
+        // Kelola aplikasi (hapus data / force stop / uninstall aplikasi lain):
+        // diblokir, kecuali selama izin sementara dari orang tua masih berlaku.
+        val appsUntil = prefs.appsControlAllowedUntil
+        val allowApps = System.currentTimeMillis() < appsUntil
+        runCatching {
+            if (allowApps) dpm.clearUserRestriction(admin, UserManager.DISALLOW_APPS_CONTROL)
+            else {
+                dpm.addUserRestriction(admin, UserManager.DISALLOW_APPS_CONTROL)
+                applied += UserManager.DISALLOW_APPS_CONTROL
+            }
+        }
+
         val uninstallBlocked = runCatching {
             dpm.setUninstallBlocked(admin, context.packageName, true)
             dpm.isUninstallBlocked(admin, context.packageName)
@@ -118,6 +133,7 @@ object PolicyEnforcer {
             debuggingAllowed = allowDebug,
             debuggingAllowedUntil = if (BuildConfig.DEBUG) 0 else until,
             batteryUnrestricted = battery,
+            appsControlAllowedUntil = if (allowApps) appsUntil else 0,
         ).also { lastReport = it }
     }
 

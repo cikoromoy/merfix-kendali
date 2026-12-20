@@ -210,6 +210,18 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                                     .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
                             }
                         },
+                        onAppsControlAllowance = { minutes ->
+                            scope.launch {
+                                runCatching { deviceRepo.setAppsControlAllowance(d.id, parentUid, minutes) }
+                                    .onSuccess {
+                                        snackbar.showSnackbar(
+                                            if (minutes > 0) "Kelola aplikasi diizinkan $minutes menit."
+                                            else "Izin kelola aplikasi dicabut."
+                                        )
+                                    }
+                                    .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+                            }
+                        },
                         onDebugAllowance = { minutes ->
                             scope.launch {
                                 runCatching { deviceRepo.setDebugAllowance(d.id, parentUid, minutes) }
@@ -277,6 +289,7 @@ private fun DeviceCard(
     onRemove: () -> Unit,
     onApps: () -> Unit,
     onDebugAllowance: (minutes: Int) -> Unit,
+    onAppsControlAllowance: (minutes: Int) -> Unit,
     onLockWhileCharging: (Boolean) -> Unit,
 ) {
     val lock = d.lock
@@ -394,14 +407,22 @@ private fun DeviceCard(
                 Spacer(Modifier.width(4.dp))
                 Text("Keamanan")
             }
-            if (showSecurity) SecuritySection(d, now, onDebugAllowance)
+            if (showSecurity) SecuritySection(d, now, onDebugAllowance, onAppsControlAllowance)
         }
     }
 }
 
 @Composable
-private fun SecuritySection(d: ChildDevice, now: Long, onDebugAllowance: (Int) -> Unit) {
+private fun SecuritySection(
+    d: ChildDevice,
+    now: Long,
+    onDebugAllowance: (Int) -> Unit,
+    onAppsControlAllowance: (Int) -> Unit,
+) {
     val sec = d.security
+    var pickFor by remember { mutableStateOf<String?>(null) } // "debug" | "apps"
+    val hhmm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale("id")) }
+
     Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
         if (!sec.reported) {
             Text(
@@ -414,39 +435,103 @@ private fun SecuritySection(d: ChildDevice, now: Long, onDebugAllowance: (Int) -
         CheckRow("Aplikasi tidak bisa di-uninstall", sec.uninstallBlocked)
         CheckRow("Reset pabrik dari Setelan diblokir", sec.has(UserManager.DISALLOW_FACTORY_RESET))
         CheckRow("Safe mode diblokir", sec.has(UserManager.DISALLOW_SAFE_BOOT))
-        CheckRow("Force stop / hapus data aplikasi diblokir", sec.has(UserManager.DISALLOW_APPS_CONTROL))
         CheckRow("Install APK dari luar Play Store diblokir", sec.has(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES))
         CheckRow("Tambah pengguna baru diblokir", sec.has(UserManager.DISALLOW_ADD_USER))
         CheckRow("Ubah tanggal & jam diblokir", sec.has(UserManager.DISALLOW_CONFIG_DATE_TIME))
         CheckRow("Optimasi baterai dikecualikan", sec.batteryUnrestricted)
 
+        // --- Kelola aplikasi (hapus data / force stop / uninstall) ---
+        val appsUntil = sec.appsControlAllowedUntil
+        val appsLabel = if (appsUntil != null && appsUntil > now)
+            "Kelola aplikasi diizinkan sampai ${hhmm.format(java.util.Date(appsUntil))}"
+        else "Hapus data / force stop / uninstall aplikasi diblokir"
+        CheckRow(appsLabel, sec.has(UserManager.DISALLOW_APPS_CONTROL))
+
+        // --- USB debugging ---
         val debugUntil = sec.debuggingAllowedUntil
         val debugLabel = when {
             !sec.debuggingAllowed -> "USB debugging diblokir"
             debugUntil != null && debugUntil > now ->
-                "USB debugging diizinkan sampai " +
-                    java.text.SimpleDateFormat("HH:mm", java.util.Locale("id")).format(java.util.Date(debugUntil))
+                "USB debugging diizinkan sampai ${hhmm.format(java.util.Date(debugUntil))}"
             else -> "USB debugging masih terbuka (build debug)"
         }
         CheckRow(debugLabel, !sec.debuggingAllowed)
 
+        Spacer(Modifier.height(12.dp))
+        AllowanceButton(
+            active = d.appsControlAllowedUntil?.toDate()?.time?.let { it > now } == true,
+            allowText = "Izinkan kelola aplikasi…",
+            revokeText = "Cabut izin kelola aplikasi",
+            hint = "Sementara membuka hapus data, force stop, dan uninstall aplikasi di HP anak.",
+            onAllow = { pickFor = "apps" },
+            onRevoke = { onAppsControlAllowance(0) },
+        )
         Spacer(Modifier.height(8.dp))
-        val grantActive = d.debugAllowedUntil?.toDate()?.time?.let { it > now } == true
-        if (grantActive) {
-            OutlinedButton(onClick = { onDebugAllowance(0) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Cabut izin update aplikasi")
-            }
-        } else {
-            OutlinedButton(onClick = { onDebugAllowance(15) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Izinkan update aplikasi 15 menit")
-            }
-        }
-        Text(
-            "Membuka USB debugging sementara supaya APK baru bisa dipasang lewat ADB.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AllowanceButton(
+            active = d.debugAllowedUntil?.toDate()?.time?.let { it > now } == true,
+            allowText = "Izinkan update aplikasi…",
+            revokeText = "Cabut izin update aplikasi",
+            hint = "Sementara membuka USB debugging supaya APK baru bisa dipasang lewat ADB.",
+            onAllow = { pickFor = "debug" },
+            onRevoke = { onDebugAllowance(0) },
         )
     }
+
+    pickFor?.let { which ->
+        DurationDialog(
+            title = if (which == "apps") "Izinkan kelola aplikasi" else "Izinkan update aplikasi",
+            onDismiss = { pickFor = null },
+            onPick = { minutes ->
+                pickFor = null
+                if (which == "apps") onAppsControlAllowance(minutes) else onDebugAllowance(minutes)
+            },
+        )
+    }
+}
+
+@Composable
+private fun AllowanceButton(
+    active: Boolean,
+    allowText: String,
+    revokeText: String,
+    hint: String,
+    onAllow: () -> Unit,
+    onRevoke: () -> Unit,
+) {
+    OutlinedButton(onClick = if (active) onRevoke else onAllow, modifier = Modifier.fillMaxWidth()) {
+        Text(if (active) revokeText else allowText)
+    }
+    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Pilihan durasi izin sementara. Maksimal 60 menit (aturan Firestore membatasi 2 jam). */
+@Composable
+private fun DurationDialog(title: String, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val options = listOf(5, 10, 15, 30, 60)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text("Berapa lama?")
+                Spacer(Modifier.height(8.dp))
+                options.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { m ->
+                            SuggestionChip(onClick = { onPick(m) }, label = { Text("$m menit") })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Setelah waktunya habis, otomatis terkunci lagi.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+    )
 }
 
 @Composable

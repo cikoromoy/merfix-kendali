@@ -13,7 +13,8 @@ import com.google.firebase.Timestamp
  *   isDeviceOwner: Boolean, appVersion, lastSeen: Timestamp, pairedAt: Timestamp
  *   lock: { locked: Boolean, reason: String?, by: String, at: Timestamp }   (ditulis orang tua)
  *   lockApplied: Boolean, lockAppliedAt: Timestamp                          (ditulis HP anak)
- *   policy: { allowDebuggingUntil: Timestamp?, lockWhileCharging: Boolean,
+ *   policy: { allowDebuggingUntil: Timestamp?, allowAppsControlUntil: Timestamp?,
+ *             lockWhileCharging: Boolean,
  *             by: String, at: Timestamp }                                  (ditulis orang tua)
  *   charging: Boolean                                                      (ditulis HP anak)
  *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
@@ -37,6 +38,8 @@ data class ChildDevice(
     val security: SecurityInfo,
     /** Izin USB debugging sementara yang diberikan orang tua (perintah). */
     val debugAllowedUntil: Timestamp?,
+    /** Izin kelola aplikasi sementara yang diberikan orang tua (perintah). */
+    val appsControlAllowedUntil: Timestamp?,
     val pendingApps: Int,
     val lockWhileCharging: Boolean,
     val charging: Boolean,
@@ -55,6 +58,7 @@ data class SecurityInfo(
     val uninstallBlocked: Boolean,
     val debuggingAllowed: Boolean,
     val debuggingAllowedUntil: Long?,
+    val appsControlAllowedUntil: Long?,
     val batteryUnrestricted: Boolean,
 ) {
     fun has(restriction: String) = restriction in restrictions
