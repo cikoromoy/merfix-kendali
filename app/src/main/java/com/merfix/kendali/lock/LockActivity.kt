@@ -71,6 +71,7 @@ class LockActivity : ComponentActivity() {
         setContent {
             val state by LockController.state.collectAsStateWithLifecycle()
             LockScreen(
+                title = if (state.byCharging) LockController.TITLE_CHARGING else "HP dikunci oleh orang tua",
                 reason = state.reason,
                 fullLock = DeviceOwnerHelper.isDeviceOwner(this),
             )
@@ -115,7 +116,7 @@ class LockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LockScreen(reason: String?, fullLock: Boolean) {
+private fun LockScreen(title: String, reason: String?, fullLock: Boolean) {
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
         while (true) { now = Date(); delay(1000) }
@@ -137,7 +138,7 @@ private fun LockScreen(reason: String?, fullLock: Boolean) {
         Icon(Icons.Filled.Lock, null, tint = Color(0xFF9DB6FF), modifier = Modifier.size(72.dp))
         Spacer(Modifier.height(16.dp))
         Text(
-            "HP dikunci oleh orang tua",
+            title,
             color = Color.White,
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,

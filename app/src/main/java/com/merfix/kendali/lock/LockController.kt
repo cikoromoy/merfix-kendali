@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class LockState(val locked: Boolean, val reason: String?)
+data class LockState(val locked: Boolean, val reason: String?, val byCharging: Boolean = false)
 
 /**
  * Pusat logika kunci di HP anak. HP terkunci kalau salah satu berlaku:
@@ -27,7 +27,8 @@ data class LockState(val locked: Boolean, val reason: String?)
  */
 object LockController {
     private const val TAG = "LockController"
-    const val REASON_CHARGING = "HP sedang di-charge. Cabut charger untuk memakai HP."
+    const val TITLE_CHARGING = "HP terkunci."
+    const val REASON_CHARGING = "HP sedang di charge tidak boleh digunakan. Agar baterai awet tunggu sampai penuh."
 
     private lateinit var prefs: AppPrefs
     private val _state = MutableStateFlow(LockState(false, null))
@@ -80,7 +81,7 @@ object LockController {
         val byCharging = prefs.lockWhileCharging && charging && prefs.isChildPaired
         val newState = when {
             manual -> LockState(true, prefs.lockReason)
-            byCharging -> LockState(true, REASON_CHARGING)
+            byCharging -> LockState(true, REASON_CHARGING, byCharging = true)
             else -> LockState(false, null)
         }
         _state.value = newState
