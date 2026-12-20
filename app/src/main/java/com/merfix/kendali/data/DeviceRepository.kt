@@ -58,6 +58,12 @@ class DeviceRepository(
                         pendingApps = d.getLong("pendingApps")?.toInt() ?: 0,
                         lockWhileCharging = d.getBoolean("policy.lockWhileCharging") ?: false,
                         charging = d.getBoolean("charging") ?: false,
+                        update = UpdateInfo(
+                            requestedAt = d.getTimestamp("policy.updateRequestedAt", ESTIMATE),
+                            state = d.getString("updateStatus.state"),
+                            message = d.getString("updateStatus.message"),
+                            at = d.getTimestamp("updateStatus.at"),
+                        ),
                     )
                 }.sortedBy { it.name }
                 trySend(list)
@@ -101,6 +107,17 @@ class DeviceRepository(
         db.collection(Col.DEVICES).document(deviceId).update(
             mapOf(
                 "policy.allowAppsControlUntil" to until,
+                "policy.by" to parentUid,
+                "policy.at" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+    }
+
+    /** Dipanggil HP orang tua: minta HP anak mengunduh & memasang versi terbaru aplikasi. */
+    suspend fun requestUpdate(deviceId: String, parentUid: String) {
+        db.collection(Col.DEVICES).document(deviceId).update(
+            mapOf(
+                "policy.updateRequestedAt" to FieldValue.serverTimestamp(),
                 "policy.by" to parentUid,
                 "policy.at" to FieldValue.serverTimestamp(),
             )

@@ -53,6 +53,13 @@ class AppPrefs(context: Context) {
         get() = sp.getLong(KEY_APPS_CONTROL_UNTIL, 0L)
         set(value) = sp.edit().putLong(KEY_APPS_CONTROL_UNTIL, value).apply()
 
+    /** `policy.updateRequestedAt` terakhir yang sudah diproses (epoch ms). */
+    var updateHandledAt: Long
+        get() = sp.getLong(KEY_UPDATE_HANDLED, 0L)
+        set(value) {
+            sp.edit().putLong(KEY_UPDATE_HANDLED, value).commit()
+        }
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -62,5 +69,6 @@ class AppPrefs(context: Context) {
         const val KEY_APPS_BASELINE = "apps_baseline"
         const val KEY_LOCK_CHARGING = "lock_charging"
         const val KEY_APPS_CONTROL_UNTIL = "apps_control_until"
+        const val KEY_UPDATE_HANDLED = "update_handled"
     }
 }

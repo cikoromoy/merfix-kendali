@@ -26,6 +26,7 @@ app/src/main/java/com/merfix/kendali/
   guard/                 GuardService (foreground), CommandListener, PolicyEnforcer, BootReceiver
   lock/                  LockController (listener + status kunci) dan LockActivity (kiosk)
   messaging/             notifikasi di HP orang tua: RequestNotifier, PendingRequestWorker, tombol aksi
+  update/                SelfUpdater: update aplikasi di HP anak atas perintah orang tua (unduh dari Releases)
   ui/parent/             layar HP orang tua
   ui/child/              layar HP anak
   util/                  QR, format waktu

@@ -210,6 +210,13 @@ fun ParentHomeScreen(parentUid: String, email: String, onLogout: () -> Unit) {
                                     .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
                             }
                         },
+                        onRequestUpdate = {
+                            scope.launch {
+                                runCatching { deviceRepo.requestUpdate(d.id, parentUid) }
+                                    .onSuccess { snackbar.showSnackbar("Perintah update dikirim ke ${d.name}.") }
+                                    .onFailure { snackbar.showSnackbar(it.friendlyMessage()) }
+                            }
+                        },
                         onAppsControlAllowance = { minutes ->
                             scope.launch {
                                 runCatching { deviceRepo.setAppsControlAllowance(d.id, parentUid, minutes) }
@@ -291,6 +298,7 @@ private fun DeviceCard(
     onDebugAllowance: (minutes: Int) -> Unit,
     onAppsControlAllowance: (minutes: Int) -> Unit,
     onLockWhileCharging: (Boolean) -> Unit,
+    onRequestUpdate: () -> Unit,
 ) {
     val lock = d.lock
     val online = d.isOnline(now)
@@ -407,7 +415,7 @@ private fun DeviceCard(
                 Spacer(Modifier.width(4.dp))
                 Text("Keamanan")
             }
-            if (showSecurity) SecuritySection(d, now, onDebugAllowance, onAppsControlAllowance)
+            if (showSecurity) SecuritySection(d, now, onDebugAllowance, onAppsControlAllowance, onRequestUpdate)
         }
     }
 }
@@ -418,6 +426,7 @@ private fun SecuritySection(
     now: Long,
     onDebugAllowance: (Int) -> Unit,
     onAppsControlAllowance: (Int) -> Unit,
+    onRequestUpdate: () -> Unit,
 ) {
     val sec = d.security
     var pickFor by remember { mutableStateOf<String?>(null) } // "debug" | "apps"
@@ -456,6 +465,28 @@ private fun SecuritySection(
             else -> "USB debugging masih terbuka (build debug)"
         }
         CheckRow(debugLabel, !sec.debuggingAllowed)
+
+        // --- Update aplikasi tanpa kabel ---
+        Spacer(Modifier.height(12.dp))
+        val up = d.update
+        Button(
+            onClick = onRequestUpdate,
+            // Kalau proses macet lebih dari 30 menit, boleh diminta ulang.
+            enabled = d.isDeviceOwner &&
+                (!up.inProgress || (up.at?.toDate()?.time ?: 0L) < now - 30 * 60_000L),
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (up.inProgress) "Sedang update…" else "Update aplikasi ke versi terbaru") }
+        Text(
+            when (up.state) {
+                null -> "HP anak mengunduh dan memasang versi terbaru sendiri. Versi sekarang: v${d.appVersion}."
+                "done" -> "Update selesai: ${up.message ?: ""} (${up.at.relativeId(now)})"
+                "failed" -> "Update gagal: ${up.message ?: "-"} (${up.at.relativeId(now)})"
+                else -> up.message ?: "Sedang diproses…"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (up.state == "failed") MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Spacer(Modifier.height(12.dp))
         AllowanceButton(

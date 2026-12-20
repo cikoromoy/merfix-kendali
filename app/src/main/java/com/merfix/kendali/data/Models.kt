@@ -17,6 +17,8 @@ import com.google.firebase.Timestamp
  *             lockWhileCharging: Boolean,
  *             by: String, at: Timestamp }                                  (ditulis orang tua)
  *   charging: Boolean                                                      (ditulis HP anak)
+ *   policy.updateRequestedAt: Timestamp   → perintah update aplikasi dari orang tua
+ *   updateStatus: { state, message, at }  → laporan proses update dari HP anak
  *   security: { deviceOwner, restrictions: [String], uninstallBlocked,
  *               debuggingAllowed, debuggingAllowedUntil: Long?, batteryUnrestricted } (ditulis HP anak)
  *   pendingApps: Int                                                       (ditulis HP anak)
@@ -43,6 +45,7 @@ data class ChildDevice(
     val pendingApps: Int,
     val lockWhileCharging: Boolean,
     val charging: Boolean,
+    val update: UpdateInfo,
 ) {
     /** HP anak sedang terkunci karena di-charge (dan tidak sedang dikunci manual). */
     val lockedByCharging: Boolean get() = lockWhileCharging && charging && !lock.effectiveLocked
@@ -50,6 +53,16 @@ data class ChildDevice(
     /** Dianggap offline kalau tidak ada kabar lebih dari 30 menit (heartbeat tiap 15 menit). */
     fun isOnline(now: Long): Boolean =
         lastSeen != null && now - lastSeen.toDate().time < 30 * 60_000L
+}
+
+data class UpdateInfo(
+    val requestedAt: Timestamp?,
+    /** queued | downloading | installing | done | failed (null = belum pernah) */
+    val state: String?,
+    val message: String?,
+    val at: Timestamp?,
+) {
+    val inProgress: Boolean get() = state in setOf("queued", "downloading", "installing")
 }
 
 data class SecurityInfo(

@@ -8,6 +8,7 @@ import com.merfix.kendali.apps.AppGuard
 import com.merfix.kendali.data.AppPrefs
 import com.merfix.kendali.data.Col
 import com.merfix.kendali.lock.LockController
+import com.merfix.kendali.update.SelfUpdater
 
 /**
  * Satu snapshot listener ke devices/{childUid} yang membagikan perintah ke
@@ -35,6 +36,7 @@ object CommandListener {
             if (snap == null || !snap.exists() || snap.metadata.hasPendingWrites()) return@addSnapshotListener
             LockController.handle(app, ref, snap)
             PolicyEnforcer.handle(app, prefs, snap)
+            SelfUpdater.handle(app, prefs, snap)
         }
         // Tahap 4: keputusan orang tua per aplikasi.
         appsRegistration?.remove()

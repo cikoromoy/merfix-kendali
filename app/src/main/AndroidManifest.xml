@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Melihat aplikasi yang punya ikon launcher (Android 11+ package visibility) -->
     <queries>
@@ -91,6 +92,11 @@
         <!-- Tahap 4: hasil uninstall otomatis aplikasi yang ditolak -->
         <receiver
             android:name=".apps.UninstallResultReceiver"
+            android:exported="false" />
+
+        <!-- Update aplikasi dari HP orang tua: hasil pemasangan -->
+        <receiver
+            android:name=".update.UpdateResultReceiver"
             android:exported="false" />
 
         <!-- Tahap 4: tombol Izinkan / Tolak di notifikasi HP orang tua -->
