@@ -77,6 +77,16 @@ class AppPrefs(context: Context) {
             sp.edit().putStringSet(KEY_LOCK_FROZEN, value).commit()
         }
 
+    /**
+     * Selama update aplikasi sendiri berlangsung, larangan "install dari luar Play Store" dibuka
+     * sebentar (sampai waktu ini, epoch ms). Setelah lewat, PolicyEnforcer memasangnya lagi.
+     */
+    var selfUpdateUntil: Long
+        get() = sp.getLong(KEY_SELF_UPDATE_UNTIL, 0L)
+        set(value) {
+            sp.edit().putLong(KEY_SELF_UPDATE_UNTIL, value).commit()
+        }
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -89,5 +99,6 @@ class AppPrefs(context: Context) {
         const val KEY_UPDATE_HANDLED = "update_handled"
         const val KEY_LIGHT_MODE = "light_mode"
         const val KEY_LOCK_FROZEN = "lock_frozen"
+        const val KEY_SELF_UPDATE_UNTIL = "self_update_until"
     }
 }

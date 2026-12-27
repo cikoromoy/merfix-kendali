@@ -19,6 +19,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.merfix.kendali.BuildConfigInfo
+import com.merfix.kendali.KendaliApp
+import com.merfix.kendali.guard.PolicyEnforcer
 import com.merfix.kendali.admin.DeviceOwnerHelper
 import com.merfix.kendali.data.AppPrefs
 import com.merfix.kendali.data.Col
@@ -91,10 +93,19 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             SelfUpdater.report("downloading", "Mengunduh versi terbaru…")
             withContext(Dispatchers.IO) { download(SelfUpdater.APK_URL, apk) }
             SelfUpdater.report("installing", "Memasang…")
+            // Larangan "install dari luar Play Store" juga berlaku untuk update aplikasi ini sendiri,
+            // jadi dibuka sebentar selama pemasangan, lalu otomatis terpasang lagi.
+            val prefs = (applicationContext as KendaliApp).prefs
+            PolicyEnforcer.pauseInstallRestrictionsForSelfUpdate(applicationContext, prefs)
             withContext(Dispatchers.IO) { install(apk) }
             Result.success()
         } catch (e: Exception) {
             Log.w("UpdateWorker", "update gagal", e)
+            runCatching {
+                PolicyEnforcer.resumeInstallRestrictions(
+                    applicationContext, (applicationContext as KendaliApp).prefs,
+                )
+            }
             SelfUpdater.report("failed", e.message ?: "Gagal mengunduh atau memasang.")
             if (runAttemptCount < 2) Result.retry() else Result.failure()
         }
@@ -165,6 +176,9 @@ class UpdateResultReceiver : BroadcastReceiver() {
         if (status != PackageInstaller.STATUS_SUCCESS) {
             val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "kode $status"
             SelfUpdater.report("failed", "Pemasangan ditolak: $msg")
+            runCatching {
+                PolicyEnforcer.resumeInstallRestrictions(context, (context.applicationContext as KendaliApp).prefs)
+            }
         }
     }
 }

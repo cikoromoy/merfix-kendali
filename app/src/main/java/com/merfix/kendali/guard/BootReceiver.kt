@@ -20,7 +20,10 @@ class BootReceiver : BroadcastReceiver() {
                 GuardService.start(context)
                 LockController.enforce(context)
                 val prefs = (context.applicationContext as com.merfix.kendali.KendaliApp).prefs
-                if (prefs.isChildPaired) SelfUpdater.onPackageReplaced(context)
+                if (prefs.isChildPaired) {
+                    SelfUpdater.onPackageReplaced(context)
+                    PolicyEnforcer.resumeInstallRestrictions(context, prefs)
+                }
             }
         }
     }

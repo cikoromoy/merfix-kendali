@@ -56,6 +56,26 @@ object PolicyEnforcer {
         add(UserManager.DISALLOW_CONFIG_DATE_TIME)    // supaya jadwal (Tahap 5) tidak diakali ganti jam
     }
 
+    /** Larangan install yang perlu dibuka sebentar saat aplikasi ini meng-update dirinya. */
+    val INSTALL_RESTRICTIONS: Set<String> = buildSet {
+        add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
+        }
+    }
+
+    /** Buka larangan install selama [minutes] menit untuk update aplikasi ini sendiri. */
+    fun pauseInstallRestrictionsForSelfUpdate(context: Context, prefs: AppPrefs, minutes: Int = 3) {
+        prefs.selfUpdateUntil = System.currentTimeMillis() + minutes * 60_000L
+        apply(context, prefs)
+    }
+
+    /** Pasang lagi larangan install (misalnya setelah update gagal). */
+    fun resumeInstallRestrictions(context: Context, prefs: AppPrefs) {
+        prefs.selfUpdateUntil = 0L
+        apply(context, prefs)
+    }
+
     /** Restriction yang aktif di semua mode (melindungi aplikasi ini sendiri). */
     private val ALWAYS_RESTRICTIONS = listOf(
         UserManager.DISALLOW_SAFE_BOOT,               // safe mode mematikan semua aplikasi tambahan
@@ -96,9 +116,12 @@ object PolicyEnforcer {
                 .onFailure { Log.w(TAG, "gagal $r", it) }
         }
         // Mode Lengkap: pasang; Mode Ringan: lepas (supaya HP terasa normal).
+        val selfUpdating = System.currentTimeMillis() < prefs.selfUpdateUntil
         FULL_RESTRICTIONS.forEach { r ->
             runCatching {
-                if (light) dpm.clearUserRestriction(admin, r)
+                // Saat aplikasi ini sedang meng-update dirinya, larangan install dibuka sebentar.
+                val pausedForUpdate = selfUpdating && r in INSTALL_RESTRICTIONS
+                if (light || pausedForUpdate) dpm.clearUserRestriction(admin, r)
                 else { dpm.addUserRestriction(admin, r); applied += r }
             }.onFailure { Log.w(TAG, "gagal $r", it) }
         }
