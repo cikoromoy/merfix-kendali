@@ -169,12 +169,33 @@ object AppGuard {
             }
         }
         if (suspend.isNotEmpty()) setSuspended(context, suspend, true)
-        if (unsuspend.isNotEmpty()) setSuspended(context, unsuspend, false)
+        // Selama HP terkunci, semua aplikasi sengaja dibekukan; jangan dibuka di sini.
+        val lockedNow = com.merfix.kendali.lock.LockController.state.value.locked
+        if (unsuspend.isNotEmpty() && !lockedNow) setSuspended(context, unsuspend, false)
 
         if (pending != lastPendingCount) {
             lastPendingCount = pending
             db.collection(Col.DEVICES).document(uid).update("pendingApps", pending)
         }
+    }
+
+    /**
+     * Saat HP terkunci: bekukan semua aplikasi yang bisa dibuka anak (kecuali launcher, Telepon,
+     * dan aplikasi ini), supaya game/video langsung berhenti dan tidak bisa dipakai.
+     */
+    fun freezeForLock(context: Context, prefs: AppPrefs) {
+        val pkgs = AppInventory.launchable(context).keys - AppInventory.protectedPackages(context)
+        if (pkgs.isEmpty()) return
+        setSuspended(context, pkgs.toList(), true)
+        prefs.lockFrozen = prefs.lockFrozen + pkgs
+    }
+
+    /** Saat kunci dilepas: buka lagi yang dibekukan karena kunci, lalu terapkan ulang keputusan orang tua. */
+    fun unfreezeAfterLock(context: Context, prefs: AppPrefs) {
+        val frozen = prefs.lockFrozen
+        if (frozen.isNotEmpty()) setSuspended(context, frozen.toList(), false)
+        prefs.lockFrozen = emptySet()
+        reapply(context) // aplikasi yang memang diblokir/menunggu persetujuan dibekukan lagi
     }
 
     /** Dipanggil saat mode Lengkap/Ringan berubah: terapkan ulang status terakhir. */

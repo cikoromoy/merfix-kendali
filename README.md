@@ -219,6 +219,18 @@ Durasi dipilih: 5 / 10 / 15 / 30 / 60 menit, lalu otomatis terkunci lagi. Bisa d
 - **Izinkan kelola aplikasi…**: hapus data, force stop, dan uninstall aplikasi lain.
 - **Izinkan update aplikasi…**: membuka USB debugging (di build release tertutup secara bawaan).
 
+## Saat HP anak terkunci
+
+Berlaku untuk kunci manual dan kunci saat di-charge, di Mode Lengkap maupun Ringan:
+- layar kunci penuh (mode kiosk), tombol Home/Recent/notifikasi tidak berfungsi;
+- **semua aplikasi dibekukan** (game/video langsung berhenti, tidak bisa dibuka, notifikasinya diam),
+  kecuali layar utama dan Telepon;
+- **suara berhenti** karena layar kunci mengambil alih audio;
+- begitu kunci dilepas, aplikasi kembali normal (aplikasi yang memang diblokir/menunggu persetujuan tetap beku).
+
+Catatan: Android 14+ tidak mengizinkan aplikasi mana pun menutup paksa aplikasi lain, jadi yang dipakai
+adalah pembekuan (cara yang sama dengan fitur jeda aplikasi bawaan Android).
+
 ## Kunci saat di-charge
 
 Sakelar **Kunci saat di-charge** di kartu HP anak. Selama HP anak tercolok charger, layar terkunci

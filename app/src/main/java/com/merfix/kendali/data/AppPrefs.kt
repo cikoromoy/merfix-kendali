@@ -70,6 +70,13 @@ class AppPrefs(context: Context) {
             sp.edit().putBoolean(KEY_LIGHT_MODE, value).commit()
         }
 
+    /** Aplikasi yang dibekukan karena HP sedang terkunci (dibuka lagi saat kunci dilepas). */
+    var lockFrozen: Set<String>
+        get() = sp.getStringSet(KEY_LOCK_FROZEN, emptySet()).orEmpty().toSet()
+        set(value) {
+            sp.edit().putStringSet(KEY_LOCK_FROZEN, value).commit()
+        }
+
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_PARENT_UID = "parent_uid"
@@ -81,5 +88,6 @@ class AppPrefs(context: Context) {
         const val KEY_APPS_CONTROL_UNTIL = "apps_control_until"
         const val KEY_UPDATE_HANDLED = "update_handled"
         const val KEY_LIGHT_MODE = "light_mode"
+        const val KEY_LOCK_FROZEN = "lock_frozen"
     }
 }

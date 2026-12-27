@@ -10,6 +10,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.merfix.kendali.admin.DeviceOwnerHelper
 import com.merfix.kendali.admin.KendaliAdminReceiver
+import com.merfix.kendali.apps.AppGuard
 import com.merfix.kendali.data.AppPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,8 +85,18 @@ object LockController {
             byCharging -> LockState(true, REASON_CHARGING, byCharging = true)
             else -> LockState(false, null)
         }
+        val wasLocked = _state.value.locked
         _state.value = newState
         if (newState.locked && startActivity) LockActivity.start(context)
+
+        // Bekukan semua aplikasi selama terkunci; buka lagi saat kunci dilepas.
+        if (prefs.isChildPaired) {
+            if (newState.locked && (!wasLocked || prefs.lockFrozen.isEmpty())) {
+                AppGuard.freezeForLock(context, prefs)
+            } else if (!newState.locked && (wasLocked || prefs.lockFrozen.isNotEmpty())) {
+                AppGuard.unfreezeAfterLock(context, prefs)
+            }
+        }
     }
 
     /** Dipanggil saat aplikasi dibuka / kembali ke depan: kalau seharusnya terkunci, kunci lagi. */

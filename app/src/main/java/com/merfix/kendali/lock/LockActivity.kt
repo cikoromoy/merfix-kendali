@@ -3,6 +3,9 @@ package com.merfix.kendali.lock
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -78,9 +81,42 @@ class LockActivity : ComponentActivity() {
         }
     }
 
+    private var focusRequest: AudioFocusRequest? = null
+
     override fun onResume() {
         super.onResume()
-        if (LockController.state.value.locked) enterLockTask()
+        if (LockController.state.value.locked) {
+            enterLockTask()
+            takeAudioFocus()
+        }
+    }
+
+    /** Ambil alih audio supaya musik/suara game otomatis berhenti selama terkunci. */
+    private fun takeAudioFocus() {
+        if (focusRequest != null) return
+        val am = getSystemService(AudioManager::class.java)
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
+                    .build()
+            )
+            .setOnAudioFocusChangeListener { }
+            .build()
+        runCatching { am.requestAudioFocus(req) }
+        focusRequest = req
+    }
+
+    private fun releaseAudioFocus() {
+        val req = focusRequest ?: return
+        runCatching { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(req) }
+        focusRequest = null
+    }
+
+    override fun onDestroy() {
+        releaseAudioFocus()
+        super.onDestroy()
     }
 
     private fun enterLockTask() {
@@ -93,6 +129,7 @@ class LockActivity : ComponentActivity() {
     }
 
     private fun unlockAndFinish() {
+        releaseAudioFocus()
         val am = getSystemService(ActivityManager::class.java)
         if (am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
             runCatching { stopLockTask() }.onFailure { Log.w(TAG, "stopLockTask gagal", it) }
